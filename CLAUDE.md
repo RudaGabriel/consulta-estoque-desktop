@@ -6,6 +6,8 @@ Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que m
 
 Use o Opus para planejar e os agentes Haiku / Sonnet (`executor`, `revisor`) para executar as tarefas menores em paralelo.
 
+As definições abaixo estão em `.claude/agents/executor.md`, `.claude/agents/revisor.md` e `.claude/skills/verificar/SKILL.md`. Em caso de divergência, valem os arquivos.
+
 **executor:**
 
 ```md
@@ -13,7 +15,7 @@ Use o Opus para planejar e os agentes Haiku / Sonnet (`executor`, `revisor`) par
 name: executor
 description: Executa uma tarefa pequena e bem definida
 model: haiku
-effort: max / ultracode
+effort: max
 ---
 
 Faça somente a tarefa pedida.
@@ -31,8 +33,8 @@ Ao terminar, informe:
 ---
 name: revisor
 description: Revisa o trabalho feito por outros agentes, apenas lendo e apontando problemas
-model: haiku / sonnet
-effort: max / ultracode
+model: sonnet
+effort: max
 tools: Read, Grep, Glob
 ---
 
