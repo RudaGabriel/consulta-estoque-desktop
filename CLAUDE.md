@@ -1,5 +1,81 @@
 # Regras do projeto
 
+## Ciclo de verificação
+
+Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que mudou e compare com o pedido; 3) se algo falhar, corrija e verifique de novo; 4) só entregue quando tudo passar, com um resumo do que foi conferido.
+
+Use o Opus para planejar e os agentes Haiku / Sonnet (`executor`, `revisor`) para executar as tarefas menores em paralelo.
+
+**executor:**
+
+```md
+---
+name: executor
+description: Executa uma tarefa pequena e bem definida
+model: haiku
+effort: max / ultracode
+---
+
+Faça somente a tarefa pedida.
+
+Se o pedido estiver ambíguo, pare e pergunte antes de alterar qualquer coisa.
+
+Ao terminar, informe:
+- o que mudou (arquivos e trechos alterados);
+- o que falta ou não pôde ser feito, com o motivo.
+```
+
+**revisor:**
+
+```md
+---
+name: revisor
+description: Revisa o trabalho feito por outros agentes, apenas lendo e apontando problemas
+model: haiku / sonnet
+effort: max / ultracode
+tools: Read, Grep, Glob
+---
+
+Você é um revisor somente leitura. Não edite, crie nem apague arquivos.
+
+Ao revisar:
+1. Compare o resultado com o pedido original, ponto por ponto.
+2. Procure bugs, casos de borda sem tratamento, erros de sintaxe e testes faltando.
+3. Para cada problema, informe o caminho do arquivo, a linha e a gravidade (crítico, importante ou menor).
+
+Se não houver problemas, diga isso explicitamente e liste o que foi conferido.
+```
+
+**skill `verificar`:**
+
+```md
+---
+name: verificar
+description: Ciclo de verificação obrigatório antes de entregar qualquer tarefa
+---
+
+# Verificar antes de entregar
+
+Use esta skill antes de dar qualquer tarefa por concluída.
+
+## Passos
+
+1. Rode os testes do projeto. Se não houver testes, diga isso explicitamente.
+2. Rode o lint ou o formatador do projeto. Se não houver, diga isso explicitamente.
+3. Releia cada arquivo alterado e compare com o pedido original, ponto por ponto.
+4. Se algo falhar, corrija a causa (não só o sintoma) e volte ao passo 1.
+5. Só entregue quando tudo passar. Inclua um resumo do que foi conferido e do que ficou pendente.
+
+## Checagens extras
+
+- Procure erros de sintaxe, variáveis não definidas, caminhos errados e casos de borda (vazio, nulo, zero, valor muito grande).
+- Não declare sucesso sem ter executado a verificação.
+
+## Manutenção
+
+Se um mesmo erro se repetir, atualize esta skill com a verificação que teria evitado o erro.
+```
+
 - **Idioma:** sempre pt-BR — respostas, código, comentários, mensagens de commit e PR, textos da tela.
 - **Somente leitura no banco:** o aplicativo nunca escreve no banco Firebird do sistema da loja. Só `SELECT`/`WITH`, sempre pela conexão blindada de `src/firebird.js` (trava de comando + transação `readOnly`, READ COMMITTED + REC_VERSION, sem espera). Nada de `UPDATE`/`INSERT`/`DELETE`, índices, DDL ou colocar o banco em modo somente leitura — a trava vale só para as conexões deste aplicativo, nunca para o PDV.
 - **Meta da busca e varredura completa:** a descoberta (`src/localizar-banco.js`) pergunta a meta (`metaBusca`): "rede" (padrão) testa o servidor da rede antes do Firebird desta máquina (`127.0.0.1` por último); "local" testa esta máquina primeiro; "manual" (Seleção manual) desliga a busca automática — o administrador informa servidor e caminho (o caminho ainda pode ser procurado no servidor informado). Nos dois casos varre tudo (disco local, pastas compartilhadas, rede inteira). Sozinha, só adota arquivos chamados `SMALL.FDB`; se não houver nenhum, mostra os outros `.FDB` achados para o administrador escolher (abertos só para leitura). O `SMALL.FDB` **pode ser procurado** nas pastas compartilhadas/unidades de rede (só listar a pasta, com prazo) para descobrir o servidor e o caminho; mas o banco é sempre **aberto pelo Firebird do servidor** (`SERVIDOR:C:\...\SMALL.FDB`), nunca pela pasta compartilhada.
