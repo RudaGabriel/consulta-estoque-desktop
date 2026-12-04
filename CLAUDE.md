@@ -4,17 +4,44 @@
 
 Antes de entregar qualquer tarefa: 1) rode os testes e o lint; 2) releia o que mudou e compare com o pedido; 3) se algo falhar, corrija e verifique de novo; 4) só entregue quando tudo passar, com um resumo do que foi conferido.
 
-Use o Opus para planejar e os agentes Haiku / Sonnet (`executor`, `revisor`) para executar as tarefas menores em paralelo.
+## Delegação de tarefas
 
-As definições abaixo estão em `.claude/agents/executor.md`, `.claude/agents/revisor.md` e `.claude/skills/verificar/SKILL.md`. Em caso de divergência, valem os arquivos.
+A sessão principal (Opus) planeja, decide e entrega; o trabalho é distribuído conforme a dificuldade:
+
+- **Tarefas simples** (edição pontual, busca, renomeação, ajuste de texto, conferência mecânica): delegar ao `executor` (Haiku) ou ao `executor-sonnet` (Sonnet), em paralelo quando forem independentes.
+- **Tarefas que exigem algum raciocínio, mas não muito** (mudança localizada com lógica simples, teste novo, correção de bug já diagnosticado): delegar ao `executor-sonnet` (Sonnet).
+- **Tarefas que exigem mais raciocínio** (planejamento, arquitetura, diagnóstico difícil, segurança, mudanças em vários arquivos com risco de regressão, decisões que afetam as regras deste arquivo): ficam com a sessão principal (Opus).
+- **Revisão:** o `revisor` (Sonnet, somente leitura) confere o trabalho delegado. A sessão principal continua responsável pelo ciclo de verificação e pela entrega.
+- Cada delegação leva o pedido completo e as regras deste arquivo que se aplicam; o resultado delegado é conferido antes de ser aceito.
+
+As definições abaixo estão em `.claude/agents/executor.md`, `.claude/agents/executor-sonnet.md`, `.claude/agents/revisor.md` e `.claude/skills/verificar/SKILL.md`. Em caso de divergência, valem os arquivos.
 
 **executor:**
 
 ```md
 ---
 name: executor
-description: Executa uma tarefa pequena e bem definida
+description: Executa uma tarefa simples, pequena e bem definida (edição pontual, busca, renomeação, ajuste de texto, conferência mecânica)
 model: haiku
+effort: max
+---
+
+Faça somente a tarefa pedida.
+
+Se o pedido estiver ambíguo, pare e pergunte antes de alterar qualquer coisa.
+
+Ao terminar, informe:
+- o que mudou (arquivos e trechos alterados);
+- o que falta ou não pôde ser feito, com o motivo.
+```
+
+**executor-sonnet:**
+
+```md
+---
+name: executor-sonnet
+description: Executa uma tarefa que exige algum raciocínio, mas não planejamento amplo (mudança localizada com lógica simples, teste novo, correção de bug já diagnosticado)
+model: sonnet
 effort: max
 ---
 
