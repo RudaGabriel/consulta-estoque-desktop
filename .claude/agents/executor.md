@@ -1,6 +1,6 @@
 ---
 name: executor
-description: Executa uma tarefa pequena e bem definida
+description: Executa uma tarefa simples, pequena e bem definida (edição pontual, busca, renomeação, ajuste de texto, conferência mecânica)
 model: haiku
 effort: max
 ---
