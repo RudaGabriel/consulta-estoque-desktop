@@ -135,6 +135,27 @@ test("dados: lerItem relê um item ao vivo e aplicarLinha atualiza lista e busca
     assert.strictEqual(await Dados.lerItem(db, r, "NAOEXISTE"), null);
 });
 
+test("dados: lerItem com código repetido só devolve a linha do mesmo produto (na dúvida, nenhuma)", async () => {
+    const banco = bancoExemplo();
+    banco.linhas.push({ CODIGO: "00123", DESCRICAO: "OUTRO PRODUTO DO MESMO CÓDIGO", REFERENCIA: "", QTD_ATUAL: 50, PRECO: 9, MEDIDA: "UN", ATIVO: "0", FORNECEDOR: "" });
+    const falso = criarFbFalso({ "h|X.FDB": banco });
+    const db = await FB.conectar(FB.blindar(falso, 2), { host: "h", caminho: "X.FDB" }, 2000);
+    const r = await Dados.carregarTabela(db, { origem: "h:X.FDB" });
+    const kd = r.idxPapel.descricao, kq = r.idxPapel.qtd;
+    const i = r.linhas.findIndex(l => l[kd] === "RAÇÃO GATO 1KG");
+    assert.ok(i >= 0);
+    banco.linhas[0].QTD_ATUAL = 4;
+    assert.strictEqual(await Dados.lerItem(db, r, "00123"), null, "sem referência, código repetido é ambíguo");
+    const lin = await Dados.lerItem(db, r, "00123", r.linhas[i]);
+    assert.ok(lin, "com a linha anterior, acha o mesmo produto pela descrição");
+    assert.strictEqual(lin[kd], "RAÇÃO GATO 1KG");
+    assert.strictEqual(lin[kq], 4, "e não o outro produto de mesmo código (50)");
+    const outra = r.linhas[i].slice(); outra[kd] = "DESCRIÇÃO QUE MUDOU";
+    assert.strictEqual(await Dados.lerItem(db, r, "00123", outra), null, "descrição que não confere: nenhuma linha é aplicada");
+    const unico = await Dados.lerItem(db, r, "00124", r.linhas[0]);
+    assert.ok(unico && unico[kd] === "RAÇÃO CÃO 15KG", "código único não depende da descrição");
+});
+
 test("config: valores inválidos voltam ao padrão, faixas respeitadas, chaves desconhecidas descartadas", () => {
     const c = Config.normalizar({ modo: "xyz", copiaACadaMin: 0, diretoRecarregarSeg: "999999", zoom: "1,5", fbHostFixo: "true", lixo: 1 });
     assert.strictEqual(c.modo, "copia");

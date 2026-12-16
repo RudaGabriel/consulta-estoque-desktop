@@ -5,6 +5,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const zlib = require("zlib");
 const FB = require("../src/firebird.js");
 const Config = require("../src/config.js");
 const { criarMotor } = require("../src/motor.js");
@@ -120,9 +121,9 @@ test("motor: estoque salvo em disco aparece na hora ao reabrir, mesmo com o banc
     assert.strictEqual(m2.status().itens, 15);
     assert.strictEqual(m2.status().dadosDoDisco, true);
     assert.strictEqual(m2.pesquisar({ q: "areia" }).total, 1);
-    // Cópia salva ainda no prazo (3 h) e do mesmo banco: abrir não refaz a cópia.
+    // Estoque salvo há menos de 1 minuto (reinícios seguidos): abrir não lê o banco de novo.
     await new Promise(r => setTimeout(r, 1800));
-    assert.strictEqual(falso.attaches.length, 0, "abrir com a cópia em dia não toca no banco");
+    assert.strictEqual(falso.attaches.length, 0, "abrir com o estoque recém-salvo não toca no banco");
     assert.ok(m2.status().proximaEm - Date.now() > 60 * 60000, "próxima cópia agendada para o fim do prazo");
     m2.atualizarAgora();
     await esperar(() => m2.status().erro);
@@ -143,6 +144,132 @@ test("motor: modo direto relê o item ao vivo ao abrir o detalhe", async () => {
     assert.strictEqual(det.aoVivo, true);
     assert.strictEqual(det.resumo.qtd, 7);
     assert.strictEqual(motor.pesquisar({ q: "00123" }).itens[0].qtd, 7, "a lista passa a mostrar o valor ao vivo");
+    motor.encerrar();
+});
+
+// ── Estoque desatualizado: abertura do aplicativo e cartão de preço ─────────
+const ARQ_CACHE_TESTE = "estoque-cache.json.gz";
+const CFG_BANCO = { fbHost: "10.0.0.5", fdbPath: "C:\\SMALL.FDB", fbHostFixo: true };
+const CHAVE_BANCO = "10.0.0.5|C:\\SMALL.FDB";
+
+/** Reescreve o estoque salvo em disco como se tivesse sido gravado há `minutos` minutos, pelo `modo` dado. */
+function envelhecerCache(pasta, minutos, modo) {
+    const arq = path.join(pasta, ARQ_CACHE_TESTE);
+    const obj = JSON.parse(zlib.gunzipSync(fs.readFileSync(arq)).toString("utf8"));
+    obj.carregadoEm = Date.now() - minutos * 60000;
+    obj.modo = modo;
+    fs.writeFileSync(arq, zlib.gzipSync(Buffer.from(JSON.stringify(obj))));
+}
+
+/** Primeira abertura (grava o estoque em disco) e encerramento; devolve a pasta de dados. */
+async function prepararEstoqueSalvo(banco, cfgExtra) {
+    const m1 = montar({ [CHAVE_BANCO]: banco }, Object.assign({}, CFG_BANCO, cfgExtra || {}));
+    await m1.motor.iniciar();
+    await esperar(() => m1.motor.status().itens === 15 && fs.existsSync(path.join(m1.pasta, ARQ_CACHE_TESTE)));
+    m1.motor.encerrar();
+    return m1;
+}
+
+/** Reabre o aplicativo com a mesma pasta de dados (e a configuração dada), sobre um banco no ar. */
+function reabrir(m1, bancos, cfgExtra) {
+    if (cfgExtra) Config.salvar(m1.arquivoConfig, Config.normalizar(Object.assign({}, CFG_BANCO, cfgExtra)));
+    const falso = criarFbFalso(bancos);
+    const motor = criarMotor({ pastaDados: m1.pasta, arquivoConfig: m1.arquivoConfig, log: logMudo, Firebird: FB.blindar(falso, 2), localizarGbak: async () => "", portaAberta: async () => false });
+    return { motor, falso };
+}
+
+test("motor: Instantâneo lê o banco ao abrir o aplicativo mesmo com o estoque salvo dentro do intervalo", async () => {
+    const banco = bancoExemplo();
+    const m1 = await prepararEstoqueSalvo(banco);
+    envelhecerCache(m1.pasta, 10, "instantaneo"); // salvo há 10 min (o intervalo padrão é de 3 h)
+    banco.linhas[0].QTD_ATUAL = 3; // venda depois da última leitura
+    const { motor } = reabrir(m1, { [CHAVE_BANCO]: banco });
+    await motor.iniciar();
+    assert.strictEqual(motor.pesquisar({ q: "00123" }).itens[0].qtd, 12, "ao abrir, o estoque salvo aparece na hora");
+    await esperar(() => motor.pesquisar({ q: "00123" }).itens[0].qtd === 3, 6000);
+    assert.strictEqual(motor.status().dadosDoDisco, false, "o estoque salvo foi trocado pela leitura nova");
+    motor.encerrar();
+});
+
+test("motor: Instantâneo com estoque salvo há menos de 1 minuto não lê de novo (reinícios seguidos)", async () => {
+    const banco = bancoExemplo();
+    const m1 = await prepararEstoqueSalvo(banco);
+    const { motor, falso } = reabrir(m1, { [CHAVE_BANCO]: banco });
+    await motor.iniciar();
+    await new Promise(r => setTimeout(r, 1800));
+    assert.strictEqual(falso.attaches.length, 0);
+    assert.ok(motor.status().proximaEm - Date.now() > 60 * 60000, "próxima leitura no fim do intervalo");
+    motor.encerrar();
+});
+
+test("motor: Cópia do banco (gbak) com a cópia salva dentro do prazo não é refeita ao abrir", async () => {
+    const banco = bancoExemplo();
+    const m1 = await prepararEstoqueSalvo(banco);
+    envelhecerCache(m1.pasta, 10, "gbak");
+    const { motor, falso } = reabrir(m1, { [CHAVE_BANCO]: banco }, { metodoCopia: "gbak" });
+    await motor.iniciar();
+    await new Promise(r => setTimeout(r, 1800));
+    assert.strictEqual(falso.attaches.length, 0, "a cópia é pesada: só é refeita no prazo");
+    assert.ok(motor.status().proximaEm - Date.now() > 60 * 60000);
+    // E o cartão de preço não toca no banco do servidor nesse modo.
+    const r = motor.pesquisar({ q: "00123", enter: true });
+    const det = await motor.item({ i: r.abrir.i, versao: r.abrir.versao, codigo: r.abrir.codigo });
+    assert.strictEqual(det.aoVivo, false);
+    assert.strictEqual(falso.attaches.length, 0);
+    motor.encerrar();
+});
+
+test("motor: Instantâneo relê o produto aberto ao vivo (a lista também passa a mostrar o valor novo)", async () => {
+    const banco = bancoExemplo();
+    const { motor, falso } = montar({ [CHAVE_BANCO]: banco }, CFG_BANCO);
+    await motor.iniciar();
+    await esperar(() => motor.status().metodoEfetivo === "instantaneo" && motor.status().itens === 15);
+    banco.linhas[0].QTD_ATUAL = 7; banco.linhas[0].PRECO = 29.9; // venda e reajuste no caixa
+    const r = motor.pesquisar({ q: "00123", enter: true });
+    assert.strictEqual(r.abrir.qtd, 12, "a lista ainda mostra a última leitura");
+    const det = await motor.item({ i: r.abrir.i, versao: r.abrir.versao, codigo: r.abrir.codigo });
+    assert.strictEqual(det.aoVivo, true);
+    assert.strictEqual(det.resumo.qtd, 7);
+    assert.strictEqual(det.resumo.preco, 29.9);
+    assert.strictEqual(motor.pesquisar({ q: "00123" }).itens[0].qtd, 7);
+    assert.ok(falso.sql.some(q => /WHERE "CODIGO" = \?/.test(q)), "uma consulta pequena, só deste produto");
+    assert.ok(falso.transacoes.every(t => t.readOnly), "toda transação é somente leitura");
+    motor.encerrar();
+});
+
+test("motor: Instantâneo respeita a opção de não reler o produto ao vivo", async () => {
+    const banco = bancoExemplo();
+    const { motor, falso } = montar({ [CHAVE_BANCO]: banco }, Object.assign({ diretoItemAoVivo: false }, CFG_BANCO));
+    await motor.iniciar();
+    await esperar(() => motor.status().metodoEfetivo === "instantaneo" && motor.status().itens === 15);
+    banco.linhas[0].QTD_ATUAL = 7;
+    const r = motor.pesquisar({ q: "00123", enter: true });
+    const det = await motor.item({ i: r.abrir.i, versao: r.abrir.versao, codigo: r.abrir.codigo });
+    assert.strictEqual(det.aoVivo, false);
+    assert.strictEqual(det.resumo.qtd, 12);
+    assert.ok(!falso.sql.some(q => /WHERE "CODIGO" = \?/.test(q)));
+    motor.encerrar();
+});
+
+test("motor: Instantâneo com o servidor fora do ar mostra o valor salvo, sem aviso técnico e sem insistir a cada leitura", async () => {
+    const banco = bancoExemplo();
+    const bancos = { [CHAVE_BANCO]: banco };
+    const { motor, falso } = montar(bancos, CFG_BANCO);
+    await motor.iniciar();
+    await esperar(() => motor.status().metodoEfetivo === "instantaneo" && motor.status().itens === 15);
+    delete bancos[CHAVE_BANCO]; // servidor desligado
+    const r = motor.pesquisar({ q: "00123", enter: true });
+    const antes = falso.attaches.length;
+    const t0 = Date.now();
+    const det = await motor.item({ i: r.abrir.i, versao: r.abrir.versao, codigo: r.abrir.codigo });
+    assert.ok(Date.now() - t0 < 5000, "não trava a tela");
+    assert.strictEqual(det.ok, true);
+    assert.strictEqual(det.aoVivo, false);
+    assert.strictEqual(det.resumo.qtd, 12, "mostra o valor da última leitura");
+    assert.strictEqual(det.avisoAoVivo, undefined, "a tela pública não recebe mensagem técnica");
+    assert.strictEqual(falso.attaches.length, antes + 1, "uma tentativa de conexão");
+    await motor.item({ i: r.abrir.i, versao: r.abrir.versao, codigo: r.abrir.codigo });
+    assert.strictEqual(falso.attaches.length, antes + 1, "leituras seguidas não repetem a tentativa enquanto o servidor não responde");
     motor.encerrar();
 });
 

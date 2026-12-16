@@ -1,7 +1,7 @@
 "use strict";
 /**
  * motor.js
- * @version 1.8.1
+ * @version 1.9.0
  * @author Ruda Gabriel
  * @description O coração do aplicativo: mantém o estoque em memória e atualizado
  *              conforme o modo escolhido, acha o banco sozinho e responde às
@@ -17,7 +17,8 @@
  *       · "auto": gbak quando há gbak e Firebird nesta máquina; senão instantâneo.
  *   - "direto": lê o banco principal em somente leitura,
  *     recarrega a tabela a cada N segundos e, ao abrir um item, relê aquele item
- *     ao vivo (estoque e preço do instante).
+ *     ao vivo (estoque e preço do instante). O Instantâneo também relê o item aberto
+ *     ao vivo; a Cópia do banco (gbak) nunca toca no servidor fora das cópias.
  * Em todos: o último estoque carregado fica salvo em disco (estoque-cache.json.gz)
  * e aparece na hora ao abrir o aplicativo — inclusive sem rede.
  *
@@ -27,9 +28,12 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.8.1 — Agenda persistente: a cópia cancelada pelo tempo máximo tenta novamente em
- *           30 min até ser concluída (antes esperava o dia seguinte na agenda diária,
- *           ou o intervalo inteiro). Falhas de conexão já tentavam novamente (até 10 min).
+ *   1.9.0 — Estoque desatualizado: (1) o Instantâneo lê o banco ao abrir o aplicativo (o
+ *           estoque salvo só vale sem nova leitura se foi gravado há menos de 1 minuto, ou
+ *           se é uma cópia gbak ainda no prazo); (2) o Instantâneo relê o produto aberto ao
+ *           vivo (estoque e preço do instante) — sem mensagem técnica e sem insistir
+ *           enquanto o servidor não responde; (3) a releitura de um item só vale para a
+ *           linha do mesmo produto quando o código se repete.
  */
 
 const fs = require("fs");
@@ -43,7 +47,7 @@ const Localizar = require("./localizar-banco.js");
 const Copia = require("./copia-gbak.js");
 const InstalarFb = require("./instalar-firebird.js");
 
-const VERSAO = "1.8.1";
+const VERSAO = "1.9.0";
 const ARQ_CACHE = "estoque-cache.json.gz";
 const CHAVES_CONEXAO = ["modo", "metodoCopia", "fbHost", "fbPorta", "fdbPath", "fbUser", "fbPass", "gbakPath", "pastaCopias", "copiaTimeoutMin"];
 
@@ -82,7 +86,8 @@ function criarMotor(dep) {
     let encerrado = false;
     let pedidoPendente = false;
     let ultimaBuscaAutomatica = 0;
-    let conexaoViva = null;            // { p: Promise<db> } reaproveitada para o item ao vivo (modo direto)
+    let aoVivoIndisponivelAte = 0;     // Instantâneo: sem reler produtos ao vivo até este instante (depois de uma falha)
+    let conexaoViva = null;            // { p: Promise<db> } reaproveitada para o item ao vivo (leitura direta e Instantâneo)
     let conexaoVivaTimer = null;
     let geracao = 0;                   // invalida ciclos antigos quando a configuração muda
     let semSmall = null;
@@ -472,6 +477,7 @@ function criarMotor(dep) {
             }
             if (gen !== geracao) return;
             falhasSeguidas = 0;
+            aoVivoIndisponivelAte = 0;
             ultimoErro = null;
             tipoUltimoErro = null;
             definir("pronto", "Estoque atualizado.");
@@ -556,6 +562,20 @@ function criarMotor(dep) {
         return res;
     }
 
+    /**
+     * O produto aberto pode ser relido do banco (estoque e preço do instante)? Leitura direta: sim.
+     * Instantâneo: sim (uma consulta pequena por produto), exceto logo depois de uma falha de
+     * conexão. Cópia do banco (gbak): nunca — o servidor só é tocado durante as cópias.
+     */
+    const itemAoVivoPermitido = r => {
+        if (!cfg.diretoItemAoVivo || !Firebird || !cfg.fdbPath) return false;
+        if (cfg.modo === "direto") return true;
+        if (cfg.modo !== "copia") return false;
+        const metodo = metodoEfetivo || (cfg.metodoCopia === "instantaneo" ? "instantaneo" : (r && r.modo) || null);
+        if (metodo !== "instantaneo") return false;
+        return falhasSeguidas === 0 && Date.now() >= aoVivoIndisponivelAte;
+    };
+
     async function item(pedido) {
         if (!retrato) return { ok: false, mensagem: "Estoque ainda não carregado." };
         const r = retrato;
@@ -563,15 +583,17 @@ function criarMotor(dep) {
         if (i < 0) return { ok: false, mensagem: "Item não encontrado (o estoque foi atualizado — refaça a pesquisa)." };
         const det = Dados.detalhe(r, i);
         det.aoVivo = false;
-        // Modo direto: estoque e preço do instante, relidos do banco principal.
-        if (cfg.modo === "direto" && cfg.diretoItemAoVivo && Firebird && cfg.fdbPath && r.idxPapel.codigo >= 0) {
+        // Leitura direta e Instantâneo: estoque e preço do instante, relidos do banco principal.
+        if (itemAoVivoPermitido(r) && r.idxPapel.codigo >= 0) {
+            const direto = cfg.modo === "direto";
             const cod = r.linhas[i][r.idxPapel.codigo];
             try {
                 const db = await obterConexaoViva();
                 if (conexaoVivaTimer) clearTimeout(conexaoVivaTimer);
                 conexaoVivaTimer = setTimeout(fecharConexaoViva, 30000);
                 if (conexaoVivaTimer.unref) conexaoVivaTimer.unref();
-                const lin = await Dados.lerItem(db, r, cod);
+                const lin = await Dados.lerItem(db, r, cod, r.linhas[i]);
+                aoVivoIndisponivelAte = 0;
                 if (lin && retrato === r && Dados.aplicarLinha(r, i, lin)) {
                     const novo = Dados.detalhe(r, i);
                     novo.aoVivo = true;
@@ -579,7 +601,10 @@ function criarMotor(dep) {
                 }
             } catch (e) {
                 if (conexaoViva) { const c = conexaoViva; conexaoViva = null; c.p.then(db => FB.matarConexao(db), () => {}); }
-                det.avisoAoVivo = "Não foi possível reler este item ao vivo: " + FB.explicarErro(e);
+                if (direto) det.avisoAoVivo = "Não foi possível reler este item ao vivo: " + FB.explicarErro(e);
+                // Instantâneo (tela pública): sem mensagem técnica; o cartão já mostra o valor da
+                // última leitura e não insiste por 1 minuto, para a leitura seguinte não esperar.
+                else aoVivoIndisponivelAte = Date.now() + 60000;
             }
         }
         return det;
@@ -617,6 +642,7 @@ function criarMotor(dep) {
             if (antes.pastaCopias !== cfg.pastaCopias) estimativaDisco = undefined;
             fecharConexaoViva();
             falhasSeguidas = 0;
+            aoVivoIndisponivelAte = 0;
             ultimaBuscaAutomatica = 0;
             agendar(200);
         } else if (antes.metaBusca !== cfg.metaBusca) {
@@ -652,11 +678,16 @@ function criarMotor(dep) {
                 definir(retrato ? "pronto" : "erro", ultimoErro);
                 return;
             }
-            // A tela abre primeiro; a atualização vem logo depois. No modo cópia, cópia
-            // salva ainda no prazo (e do mesmo banco) não é refeita só porque o aplicativo abriu.
+            // A tela abre primeiro; a atualização vem logo depois. Só não lê o banco de novo ao
+            // abrir: (a) a cópia gbak (pesada) salva ainda no prazo e do mesmo banco; (b) qualquer
+            // estoque salvo há menos de 1 minuto (reinícios seguidos). O Instantâneo e a leitura
+            // direta são leves: sem isso, o estoque salvo (até 3 h de idade) ficaria na tela.
             let espera = 1500;
-            if (doDisco && retrato === doDisco && cfg.modo === "copia" && cfg.fdbPath) {
-                const idade = Date.now() - (Number(doDisco.carregadoEm) || 0);
+            const idadeSalvo = Date.now() - (Number(doDisco && doDisco.carregadoEm) || 0);
+            const copiaGbakSalva = !!doDisco && doDisco.modo === "gbak" && cfg.metodoCopia !== "instantaneo";
+            const valeSemLer = !!doDisco && (copiaGbakSalva || (idadeSalvo >= 0 && idadeSalvo < 60000));
+            if (valeSemLer && retrato === doDisco && cfg.modo === "copia" && cfg.fdbPath) {
+                const idade = idadeSalvo;
                 const prazo = cfg.copiaACadaMin * 60000;
                 const mesmoBanco = String(doDisco.origem || "") === (cfg.fbHost || "127.0.0.1") + ":" + cfg.fdbPath;
                 if (Config.agendaDiaria(cfg)) {
@@ -670,7 +701,7 @@ function criarMotor(dep) {
                     }
                 } else if (mesmoBanco && idade >= 0 && idade < prazo) {
                     espera = Math.max(espera, prazo - idade);
-                    reg.info("A cópia salva tem " + Math.round(idade / 60000) + " min (prazo de " + cfg.copiaACadaMin + " min): a próxima cópia fica para " +
+                    reg.info("O estoque salvo tem " + Math.round(idade / 60000) + " min (prazo de " + cfg.copiaACadaMin + " min): a próxima atualização fica para " +
                         new Date(Date.now() + espera).toLocaleTimeString("pt-BR") + " (ou Atualizar/F5).");
                     definir("pronto", "Estoque salvo em dia.");
                 }
