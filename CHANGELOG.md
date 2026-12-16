@@ -29,6 +29,7 @@ Versões em uso hoje:
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
 | [`gerar-instalador.bat`](#gerar-instaladorbat) | 1.0.0 |
 | [`ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`](#ferramentas) | 1.0.0 |
+| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.0.0 |
 | [`.github/workflows/build.yml`](#githubworkflowsbuildyml) | 1.4.2 |
 
 ---
@@ -708,6 +709,22 @@ Ferramentas de quem mantém o código (não entram no instalador): refazem as im
 **Primeira versão.**
 - `gerar-capturas.js` (`npm run capturas`): abre o aplicativo real no modo `--demo`, com uma pasta de dados temporária e sem o quiosque, e salva as capturas de `docs/screenshots/` (tela principal nos temas escuro e claro, cartão de preço com e sem estoque, abas das configurações e janela de configuração inicial).
 - `gerar-marca.js` (`npm run marca`): gera o banner (`docs/branding/banner.png`), a prévia para redes sociais (`docs/branding/social-preview.png`) e a cópia do ícone (`docs/branding/icon.png`) a partir do ícone do aplicativo e da captura do cartão de preço.
+
+---
+
+<a id="descobrir-preco"></a>
+
+## `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`
+
+Diagnóstico de preço desatualizado, somente leitura: usa a conexão blindada do aplicativo (`src/firebird.js`) e não grava nada no banco nem exibe a senha do Firebird.
+
+### 1.0.0 — 2026-12-16
+
+**Primeira versão.**
+- Mostra de qual banco o aplicativo lê (servidor, caminho, modo, versão do Firebird), a idade do conteúdo (data mais recente de cada coluna de data) e as últimas linhas relevantes do log.
+- Compara o preço novo informado com todas as colunas numéricas do produto e indica a coluna que o tem, sugerindo a coluna principal e a de reserva (`PRECO`), com a estatística das colunas de preço na tabela inteira e as outras tabelas com nome de preço ou promoção.
+- `descobrir-preco.bat` (ASCII, CRLF) pergunta o produto e o preço e grava `relatorio-preco.txt`.
+- 13 testes em `test/descobrir-preco.test.js` (incluídos no `npm test`).
 
 ---
 
