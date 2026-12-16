@@ -1,7 +1,7 @@
 "use strict";
 /**
  * estoque-dados.js
- * @version 1.2.0
+ * @version 1.2.1
  * @author Ruda Gabriel
  * @description Lê a tabela de produtos (ESTOQUE) e monta o
  *              "retrato" do estoque em memória, pronto para a busca.
@@ -18,14 +18,15 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.2.0 — Itens sem descrição (cadastros vazios ou incompletos) são ignorados ao
- *           montar o estoque; a quantidade ignorada fica em r.ignorados.
+ *   1.2.1 — lerItem: com código repetido na tabela, só devolve a linha do mesmo produto
+ *           (mesma descrição); na dúvida, nenhuma (antes aplicava a primeira linha lida,
+ *           que podia ser de outro produto).
  */
 
 const Busca = require("./estoque-busca.js");
 const { consultar, decodificarTexto } = require("./firebird.js");
 
-const VERSAO = "1.2.0";
+const VERSAO = "1.2.1";
 const FORMATO_DISCO = 1;
 const TABELAS = ["ESTOQUE", "PRODUTOS", "PRODUTO", "CADPRO", "MERCADORIAS"];
 
@@ -314,8 +315,12 @@ function acharIndice(r, pedido) {
     return -1;
 }
 
-/** Relê UM item direto do banco (modo leitura direta: estoque e preço ao vivo). */
-async function lerItem(db, r, codigo) {
+/**
+ * Relê UM item direto do banco (estoque e preço ao vivo: leitura direta e Instantâneo).
+ * `anterior` é a linha que o retrato tinha: com código repetido na tabela, só vale a
+ * linha do mesmo produto (mesma descrição); na dúvida, devolve null (nada é aplicado).
+ */
+async function lerItem(db, r, codigo, anterior) {
     if (!r || r.idxPapel.codigo < 0 || codigo == null || codigo === "") return null;
     const cols = r.colunas.map(c => ({ nome: c.nome, tp: c.tp, st: c.st, tam: c.tam }));
     const sel = montarSelect(r.tabela, cols, r.octets !== false);
@@ -323,7 +328,13 @@ async function lerItem(db, r, codigo) {
     const sql = sel.sql + " WHERE " + aspas(colCod.nome) + " = ?";
     const rows = await consultar(db, sql, [codigo], 10000);
     if (!rows || !rows.length) return null;
-    return converterLinha(rows[0], sel.usadas.length);
+    const n = sel.usadas.length;
+    if (rows.length === 1) return converterLinha(rows[0], n);
+    const kd = r.idxPapel.descricao;
+    if (!Array.isArray(anterior) || kd < 0) return null;
+    const norm = v => String(v == null ? "" : v).trim().toUpperCase();
+    const iguais = rows.map(x => converterLinha(x, n)).filter(l => norm(l[kd]) === norm(anterior[kd]));
+    return iguais.length === 1 ? iguais[0] : null;
 }
 
 /** Aplica no retrato a linha lida ao vivo (mesma posição), para a lista também mostrar o valor novo. */

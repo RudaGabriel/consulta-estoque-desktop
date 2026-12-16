@@ -6,13 +6,13 @@
 
 ### Consulta de preço e estoque sobre banco de dados Firebird, compatível com leitores de código de barras
 
-<img alt="aplicativo: v1.9.0" src="https://img.shields.io/badge/aplicativo-v1.9.0-2563EB?style=flat">
+<img alt="aplicativo: v1.9.1" src="https://img.shields.io/badge/aplicativo-v1.9.1-2563EB?style=flat">
 <img alt="plataforma: Windows 7 a 11" src="https://img.shields.io/badge/plataforma-Windows%207%20%7C%208%20%7C%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
 <img alt="arquitetura: 64 e 32 bits" src="https://img.shields.io/badge/arquitetura-64%20e%2032%20bits-0E7490?style=flat">
 <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
 <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
 <img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
-<img alt="testes: 89 passando" src="https://img.shields.io/badge/testes-89%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
+<img alt="testes: 96 passando" src="https://img.shields.io/badge/testes-96%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
 <img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
 
 <img alt="Electron: 44.9.3" src="https://img.shields.io/badge/Electron-44.9.3-47848F?style=flat&logo=electron&logoColor=white">
@@ -48,8 +48,8 @@ Um aplicativo de Windows, de **janela própria** (não abre no navegador), para 
 | 🏷️ **Cartão de preço** | O produto lido abre num cartão com o preço em destaque, o estoque, a unidade e o código de barras. A próxima leitura já substitui a anterior. |
 | 🌐 **Localiza o banco automaticamente** | Pergunta se o banco fica **na rede**, **neste computador** ou se será informado por **seleção manual**. Na busca automática, começa pelo local escolhido e **examina tudo**: disco deste computador, pastas compartilhadas e a rede inteira. Sem `SMALL.FDB` em lugar nenhum, mostra os outros arquivos `.FDB` achados para você escolher. |
 | 🔎 **Busca avançada** | Coringa `*` (`RAÇÃO*10KG`) e filtros de preço e de peso na própria busca: `RAÇÃO >50` (R$ 50 ou mais), `RAÇÃO <50` (até R$ 50) e `RAÇÃO >9KG` (9 kg ou mais). |
-| 🔁 **Três modos** | **Instantâneo** (padrão): uma leitura rápida e leve a cada intervalo, sem instalar nada. **Cópia do banco** (gbak): copia o banco inteiro para este computador, em intervalos de horas ou uma vez ao dia, no horário escolhido. **Leitura direta**: preço e estoque do instante. Os três funcionam com o servidor fora do ar (estoque salvo). |
-| 💾 **Abre na hora** | O último estoque carregado fica salvo no computador e aparece assim que o aplicativo abre, mesmo sem rede. Cópia ainda em dia não é refeita só porque o aplicativo abriu. |
+| 🔁 **Três modos** | **Instantâneo** (padrão): uma leitura rápida e leve a cada intervalo (e ao abrir o aplicativo), sem instalar nada; o produto aberto é relido na hora. **Cópia do banco** (gbak): copia o banco inteiro para este computador, em intervalos de horas ou uma vez ao dia, no horário escolhido. **Leitura direta**: lista a cada minuto e produto aberto ao vivo. Os três funcionam com o servidor fora do ar (estoque salvo). |
+| 💾 **Abre na hora** | O último estoque carregado fica salvo no computador e aparece assim que o aplicativo abre, mesmo sem rede; logo em seguida é atualizado. Só a **Cópia do banco** (pesada) ainda no prazo não é refeita ao abrir. |
 | 📊 **Andamento** | Barra abaixo do topo enquanto o estoque atualiza: na **Cópia do banco**, a porcentagem e o tempo que falta (estimado pela última cópia); no **Instantâneo**, o tempo da leitura. |
 | 🔒 **Somente leitura** | Nunca grava nada no banco de dados. |
 | 🔐 **Quiosque** | Abre em tela cheia e não sai dela; com a senha do administrador (opcional), não fecha sem ela. Se for fechado à força ou travar, **é reaberto automaticamente em 1 a 2 segundos**. Abre junto com o Windows, uma instância só. |
@@ -128,7 +128,7 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 | Limpar a tela | Automaticamente, **1 minuto** depois da última tecla ou leitura (busca e cartão somem). |
 | Sair do aplicativo | **Ctrl+Shift+Q** e a senha do administrador. |
 | Aumentar/diminuir o texto | **Ctrl + +** / **Ctrl + −** / **Ctrl + 0**, ou *Configurações → Tela*. |
-| Ver a versão do aplicativo | Ao lado do nome, no topo da tela (ex.: `v1.9.0`, em tom discreto). Também em *Configurações → Diagnóstico*. Havendo versão nova, aparece ao lado, também discreto, "versão X disponível". |
+| Ver a versão do aplicativo | Ao lado do nome, no topo da tela (ex.: `v1.9.1`, em tom discreto). Também em *Configurações → Diagnóstico*. Havendo versão nova, aparece ao lado, também discreto, "versão X disponível". |
 | Procurar uma versão nova do aplicativo | *Configurações → Atualizações → Verificar agora* (sem senha). Veja [Atualizações](#atualizacoes). |
 | Ver a situação do banco | Clique no indicador do topo (bolinha verde = atualizado, amarela = mostrando dados salvos porque o banco falhou, vermelha = sem conexão). Ao lado aparecem a hora da última atualização, o número de itens e o modo (instantâneo, cópia do banco ou leitura direta). |
 
@@ -228,11 +228,11 @@ Escolha em *Configurações → Consulta*. Em todos os modos o aplicativo **só 
 
 | | **Instantâneo** (padrão) | **Cópia do banco** | **Leitura direta** |
 |---|---|---|---|
-| Como funciona | Uma leitura só da tabela de produtos, em transação somente leitura, a cada intervalo | Backup do banco inteiro (`gbak`) e restauração somente leitura **neste computador**; a consulta lê a cópia | Lê o banco do servidor em somente leitura e **relê o produto aberto na hora** (selo *Ao vivo*) |
-| Peso no servidor | Mínimo (alguns segundos a cada intervalo) | Maior (minutos a cada cópia) | Uma leitura da lista a cada intervalo + uma consulta pequena por produto aberto |
+| Como funciona | Uma leitura só da tabela de produtos, em transação somente leitura, a cada intervalo e ao abrir o aplicativo; o produto aberto é **relido na hora** (selo *Ao vivo*) | Backup do banco inteiro (`gbak`) e restauração somente leitura **neste computador**; a consulta lê a cópia | Lê o banco do servidor em somente leitura e **relê o produto aberto na hora** (selo *Ao vivo*) |
+| Peso no servidor | Mínimo (alguns segundos a cada intervalo + uma consulta pequena por produto aberto) | Maior (minutos a cada cópia) | Uma leitura da lista a cada intervalo + uma consulta pequena por produto aberto |
 | Precisa instalar algo aqui? | Não | Firebird neste computador (sem ele, usa o Instantâneo) | Não |
-| Atualidade | Do intervalo (padrão **3 horas**; *Atualizar*/F5 a qualquer momento) | Do intervalo (padrão 3 horas) **ou uma vez ao dia**, no horário escolhido | Lista a cada 60 s; produto aberto ao vivo |
-| Servidor fora do ar | Continua com o último estoque salvo | Continua com a última cópia | Mostra os dados salvos e avisa |
+| Atualidade | Produto aberto ao vivo; a lista, do intervalo (padrão **3 horas**; *Atualizar*/F5 a qualquer momento) | Do intervalo (padrão 3 horas) **ou uma vez ao dia**, no horário escolhido | Lista a cada 60 s; produto aberto ao vivo |
+| Servidor fora do ar | Continua com o último estoque salvo (o cartão mostra o valor da última leitura) | Continua com a última cópia | Mostra os dados salvos e avisa |
 
 **Agenda da Cópia do banco.** Na primeira vez em que a **Cópia do banco** é usada (ao escolher o modo ou ao abrir o aplicativo já nesse modo), o aplicativo pergunta quando a cópia deve ser feita:
 
@@ -263,7 +263,7 @@ Também é possível **Decidir mais tarde** (vale o intervalo); essa escolha fic
 - Depois da primeira cópia completa, **nenhuma outra começa logo em seguida**: a próxima só no fim do intervalo (ou com *Atualizar*/F5, que pergunta antes).
 - O gbak é procurado automaticamente: configurado → serviço do Firebird (pelo registro do Windows, rápido; mesma versão) → pastas conhecidas → `PATH`.
 - **Andamento:** a barra abaixo do topo mostra a etapa, a porcentagem e quanto falta, pela duração da última cópia (guardada em `copia.json`).
-- **Ao abrir o aplicativo** a cópia não é refeita se a última ainda está no prazo (padrão 3 horas) e é do mesmo banco: a próxima fica para quando o prazo vencer. Com a agenda **uma vez ao dia**, a cópia é mantida se foi feita depois do último horário diário. *Atualizar*/F5 faz na hora.
+- **Ao abrir o aplicativo** (só na Cópia do banco) a cópia não é refeita se a última ainda está no prazo (padrão 3 horas) e é do mesmo banco: a próxima fica para quando o prazo vencer. Com a agenda **uma vez ao dia**, a cópia é mantida se foi feita depois do último horário diário. *Atualizar*/F5 faz na hora.
 </details>
 
 ---
@@ -332,7 +332,7 @@ Tudo pode ser feito na tela (*Configurações*, **F10**). As chaves marcadas com
 | `copiaAgendaAdiada` | `false` | Marcado por "Decidir mais tarde": a abertura não pergunta mais a agenda |
 | `copiaTimeoutMin` 🔒 | `30` | Tempo máximo de UMA cópia gbak (1 a 360 min) — limite de segurança, não o intervalo |
 | `diretoRecarregarSeg` 🔒 | `60` | Recarga da lista na leitura direta (15 a 3600 s) |
-| `diretoItemAoVivo` 🔒 | `true` | Reler estoque e preço ao abrir o produto (leitura direta) |
+| `diretoItemAoVivo` 🔒 | `true` | Reler estoque e preço ao abrir o produto (**Leitura direta** e **Instantâneo**; a opção aparece na tela da Leitura direta) |
 | `fbHost` / `fbPorta` 🔒 | automático / `3050` | Servidor do Firebird (nome ou IP) |
 | `fdbPath` 🔒 | automático | Caminho do `SMALL.FDB` **no servidor** (vazio = procurado nesse servidor) |
 | `fbUser` / `fbPass` 🔒 | `SYSDBA` / `masterkey` | Usuário e senha do Firebird |
@@ -491,7 +491,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 | Instalador | [electron-builder](https://www.electron.build) | 26.18.0 | Instalador NSIS e versão portátil, x64 e ia32 |
 | Tela | HTML5, CSS e JavaScript sem framework | — | Leve para PCs fracos; temas claro e escuro |
 | Som | Web Audio API | — | Bipe da leitura, sem arquivos de áudio |
-| Testes | `node:test` + `node:assert` | Node 20+ | 89 testes com Firebird, gbak e aplicativo simulados |
+| Testes | `node:test` + `node:assert` | Node 20+ | 96 testes com Firebird, gbak e aplicativo simulados |
 | Senha | `crypto.pbkdf2` (Node) | — | *Hash* da senha do administrador com sal, comparação em tempo constante |
 | Teste da tela | Playwright + Electron | — | Fluxo do leitor, cartão, configurações, tema e Electron 22 |
 | Build | GitHub Actions | — | Testes + instaladores a cada push |
@@ -504,7 +504,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 npm test
 ```
 
-- **89 testes**, sem Firebird real:
+- **96 testes**, sem Firebird real:
   - **Firebird simulado** (`src/demo.js`): registra toda SQL e transação, para provar que nada de escrita sai;
   - **gbak simulado** (`test/mock-gbak.js`): backup, restauração, falhas e atraso.
 - **Trava de somente leitura:** comandos recusados, transação somente leitura, `node-firebird` 0.x e 1.x+.
@@ -514,7 +514,7 @@ npm test
 - **Descoberta (sem nenhum nome de fabricante):** rede antes do local, só `SMALL.FDB`, caminho no servidor pela estrutura de pastas deste computador e pelas pistas em outras unidades, `.ini` nas pastas de programa, gbak embutido em qualquer programa, unidade mapeada, `.ini` do compartilhamento, `SMALL.FDB` achado na pasta compartilhada (aberto só pelo Firebird do servidor), servidor de compartilhamento fora do ar e pasta travada, lista de pastas do `net view`, meta rede × este computador, outros `.FDB` quando não há `SMALL.FDB`, atalho `.lnk`, servidor fora do ar, senha errada.
 - **Instalação do Firebird:** 32 × 64 bits, versão do servidor escolhe o pacote (2.5 a 5.0), troca desinstala o antigo na mesma permissão, versão do gbak local, gbak incluído (ferramentas de administração), arquivo que não confere recusado, permissão do Windows negada, download com redirecionamento e erro.
 - **Versões:** Firebird daqui mais antigo que o do servidor → leitura instantânea e aviso para trocar.
-- **Motor:** auto-correção do endereço, `fbHostFixo`, dados salvos sem rede, item ao vivo na leitura direta, troca de modo, gbak ausente.
+- **Motor:** auto-correção do endereço, `fbHostFixo`, dados salvos sem rede, item ao vivo na leitura direta e no Instantâneo (servidor fora do ar sem travar nem mostrar erro), código repetido na tabela, troca de modo, gbak ausente.
 - **Cópia gbak:** senha por variável de ambiente, cópia nova atômica, limpeza segura, falha mantém a anterior, cancelamento.
 - **Administrador:** senha só como *hash*, chaves sensíveis, padrões do quiosque (barra de tarefas oculta, também em config antigo), cópia a cada 3 horas.
 - **Agenda da Cópia do banco:** uma vez ao dia no horário escolhido, nunca duas cópias seguidas (menos de 1 hora), cálculo do próximo horário e do último horário diário, volta para intervalos.
@@ -523,7 +523,7 @@ npm test
 - **Agenda persistente:** com o servidor desligado na hora da cópia diária, nova tentativa em minutos (não no dia seguinte) até concluir; cópia cancelada pelo tempo máximo tenta novamente em 30 minutos.
 - **Apagar o portátil (processos de verdade):** espera o aplicativo fechar antes de apagar, apaga o `.exe` e a pasta de dados, reconhece a pasta temporária do portátil, nunca mexe em pasta de outro programa.
 - **Vigia (processos de verdade):** reabre o aplicativo fechado à força (rápido, sem abrir duas vezes enquanto o novo grava o PID), espera o reinício avisado, encerra com a saída autorizada e com a persistência desligada, um vigia só.
-- **Abertura:** cópia salva em dia não toca no banco ao abrir; estimativa da cópia pela duração de cada etapa (também antes da primeira cópia da abertura).
+- **Abertura:** Instantâneo lê o banco ao abrir (estoque salvo há menos de 1 minuto não); cópia gbak salva em dia não toca no banco ao abrir; estimativa da cópia pela duração de cada etapa (também antes da primeira cópia da abertura).
 - **Tela (Playwright, Electron 44 e 22):** três modos (Instantâneo padrão), cartão centralizado com preço grande e X centralizado, caixas e campos vazios escondidos, cartão fecha ao digitar, voltar ao topo, volume do bipe, sem totais, "Abaixo do mínimo" escondido sem mínimo, tela sem nomes de sistemas, configuração inicial (nome da loja, senha opcional, sem senha tudo livre, criar e remover a senha depois), barra de andamento da cópia, confirmação do Atualizar/F5, troca do Firebird, pergunta da localização do banco (três opções em lista, seleção manual abrindo a aba Banco de dados), aba Atualizações livre (verificar agora, frequência salva sem a senha, verificação manual limitada a uma por minuto, baixar e instalar com a senha e a escolha entre silenciosa e com todos os detalhes, só a marca discreta na tela principal), agenda da Cópia do banco (intervalos ou uma vez ao dia, no primeiro uso e na aba Consulta; "Decidir mais tarde" não volta na abertura seguinte; com senha, a tela pública não fica presa e o administrador é perguntado na aba Consulta), filtro de peso, foco de volta na busca após 30 s, coringa e preço, leitura, limpeza após inatividade, fechar bloqueado, trava das abas, desbloqueio, ações sensíveis recusadas sem a senha, saída com Ctrl+Shift+Q, instalação do Firebird e escolha de outro `.FDB`.
 
 ---
@@ -574,7 +574,8 @@ npm test
 | A busca não aceita `*`, `>` ou `>9kg` | *Configurações → Consulta*: ative **Busca com coringa** e **Filtro de preço e de peso na busca** |
 | "Versão do Firebird local incompatível" / Firebird daqui mais antigo | O aplicativo mostra as duas versões em *Banco de dados* e oferece **Trocar o Firebird deste computador** pela versão do servidor (com confirmação). Enquanto isso, usa a leitura instantânea |
 | Tela preta ou piscando | Desmarque **Aceleração gráfica** ou abra com `--sem-gpu` |
-| Demora para abrir | Use o **instalador** (a versão portátil descompacta o aplicativo inteiro a cada abertura). O estoque salvo aparece na hora e a atualização não é refeita a cada abertura; antivírus examinando o aplicativo também atrasa — adicione a pasta do aplicativo às exceções |
+| Estoque ou preço desatualizado | Confira o horário em **Atualizado em…**, no topo. Na **Cópia do banco**, a lista mostra a última cópia (o produto aberto também); no **Instantâneo**, a lista é a do último intervalo, mas o **produto aberto é relido na hora** (selo *Ao vivo*, com a opção *Ao abrir um produto, reler estoque e preço ao vivo* ligada) e o aplicativo também lê o banco ao ser aberto. Use **Atualizar**/F5 ou reduza o intervalo em *Configurações → Consulta* (o Instantâneo é leve; 15 a 30 minutos funcionam bem). Sem o selo *Ao vivo*, o servidor não respondeu: o valor é o da última leitura. Persistindo, o log em *Configurações → Diagnóstico* traz a linha "Estoque carregado" com as colunas lidas para estoque e preço |
+| Demora para abrir | Use o **instalador** (a versão portátil descompacta o aplicativo inteiro a cada abertura). O estoque salvo aparece na hora e a atualização vem logo em seguida (uma leitura leve); antivírus examinando o aplicativo também atrasa — adicione a pasta do aplicativo às exceções |
 | Fechou logo ao abrir (PC antigo) | Abra novamente (com a persistência, ele é reaberto automaticamente): a abertura seguinte vem sem aceleração gráfica automaticamente. Se acontecer sempre, desmarque **Aceleração gráfica** |
 | Windows 7/8 ou 32 bits não abre | Use a versão **legado** |
 | Como fechar o aplicativo? | **Ctrl+Shift+Q** e a senha do administrador |

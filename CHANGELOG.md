@@ -7,13 +7,13 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| Aplicativo (`package.json`) | [1.9.0](#aplicativo) |
+| Aplicativo (`package.json`) | [1.9.1](#aplicativo) |
 | [`main.js`](#mainjs) | 1.6.0 |
 | [`preload.js`](#preloadjs) | 1.7.0 |
 | [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.9.0 (`app.js`); 1.7.0 (`index.html`); 1.6.0 (`estilo.css`) |
-| [`src/motor.js`](#srcmotorjs) | 1.8.1 |
+| [`src/motor.js`](#srcmotorjs) | 1.9.0 |
 | [`src/firebird.js`](#srcfirebirdjs) | 1.1.1 |
-| [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.2.0 |
+| [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.2.1 |
 | [`src/estoque-busca.js`](#srcestoque-buscajs) | 1.3.0 |
 | [`src/localizar-banco.js`](#srclocalizar-bancojs) | 1.5.0 |
 | [`src/caminhos.js`](#srccaminhosjs) | 1.0.0 |
@@ -37,6 +37,15 @@ Versões em uso hoje:
 ## Aplicativo
 
 Versão do Consulta Estoque (a que aparece no instalador e em *Configurações → Diagnóstico*).
+
+### 1.9.1 — 2026-12-16
+
+**Estoque desatualizado: valores antigos na tela.**
+
+- **Ao abrir o aplicativo**, o **Instantâneo** (e a Leitura direta) agora lê o banco logo em seguida, em vez de manter na tela o estoque salvo por até 3 horas (que aparecia como "Estoque salvo em dia"). Só não lê de novo ao abrir: a **cópia do banco (gbak)** salva ainda no prazo e qualquer estoque salvo há menos de 1 minuto (reinícios seguidos).
+- **Cartão de preço ao vivo no Instantâneo:** ao abrir um produto, o estoque e o preço do instante são relidos do banco (uma consulta pequena, somente leitura; selo *Ao vivo*) e a lista passa a mostrar o valor novo. Vale a opção *Ao abrir um produto, reler estoque e preço ao vivo* (ligada por padrão). Servidor fora do ar: o cartão mostra o valor da última leitura, sem mensagem técnica, e não insiste por 1 minuto. A **Cópia do banco** continua sem tocar no servidor fora das cópias.
+- **Código repetido na tabela:** a releitura de um produto só aplica a linha do mesmo produto (mesma descrição); na dúvida, mantém o valor da última leitura (antes podia aplicar a linha de outro produto).
+- 96 testes (7 novos); sem mudança nas telas.
 
 ### 1.9.0 — 2026-11-17
 
@@ -345,6 +354,10 @@ Atualizar/F5 no modo Instantâneo pergunta "Ler o estoque do servidor agora?" (b
 
 Modos, atualização, cache em disco e auto-correção do banco.
 
+### 1.9.0 — 2026-12-16
+
+Estoque desatualizado. `iniciar()`: só deixa de ler o banco ao abrir a cópia **gbak** salva ainda no prazo (`doDisco.modo === "gbak"` e `metodoCopia` diferente de `instantaneo`) ou o estoque salvo há menos de 1 minuto; o Instantâneo e a leitura direta, que são leves, atualizam ao abrir (antes o Instantâneo, que também é `modo: "copia"`, mantinha o estoque salvo até o fim do intervalo). `item()`: `itemAoVivoPermitido()` — a releitura de um produto vale na leitura direta e no Instantâneo (`diretoItemAoVivo`), nunca no gbak; no Instantâneo, falha de conexão não gera `avisoAoVivo` e suspende a releitura por 1 minuto (`aoVivoIndisponivelAte`; também suspensa enquanto o último ciclo falhou, e zerada quando um ciclo conclui ou a conexão muda).
+
 ### 1.8.1 — 2026-11-17
 
 Agenda persistente: `esperaAposFalha(codigo, falhasSeguidas)` (exportada, pura) — a cópia cancelada pelo tempo máximo tenta novamente em 30 min (antes, `Math.max(intervaloNormal(), 30 min)` levava ao dia seguinte na agenda diária ou ao intervalo inteiro); outras falhas: 30 s a 10 min. Tenta até concluir.
@@ -416,6 +429,10 @@ Comentários sem o nome de nenhum sistema (projeto autônomo e neutro).
 ## `src/estoque-dados.js`
 
 Leitura da tabela de produtos.
+
+### 1.2.1 — 2026-12-16
+
+`lerItem(db, r, codigo, anterior)`: com código repetido na tabela, devolve só a linha do mesmo produto (mesma descrição da linha anterior); na dúvida, `null` (antes devolvia a primeira linha lida, que podia ser de outro produto).
 
 ### 1.2.0 — 2026-11-12
 
