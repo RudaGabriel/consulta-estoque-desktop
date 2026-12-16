@@ -24,10 +24,11 @@ Versões em uso hoje:
 | [`src/config.js`](#srcconfigjs) | 1.7.0 |
 | [`src/vigia.js`](#srcvigiajs) | 1.1.0 |
 | [`src/registro.js`](#srcregistrojs) | 1.0.0 |
-| [`src/demo.js`](#srcdemojs) | 1.2.0 |
+| [`src/demo.js`](#srcdemojs) | 1.2.1 |
 | [`electron-builder.config.js`](#electron-builderconfigjs) | 1.1.0 |
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
 | [`gerar-instalador.bat`](#gerar-instaladorbat) | 1.0.0 |
+| [`ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`](#ferramentas) | 1.0.0 |
 | [`.github/workflows/build.yml`](#githubworkflowsbuildyml) | 1.4.2 |
 
 ---
@@ -644,6 +645,10 @@ Log.
 
 Firebird simulado.
 
+### 1.2.1 — 2026-12-16
+
+Catálogo do modo de demonstração (`bancoDemo`) com produtos genéricos e coerentes (mercearia, limpeza e papelaria), sem relação com marcas ou lojas. Os bancos usados nos testes (`bancoExemplo`) não mudam.
+
 ### 1.2.0 — 2026-11-11
 
 **Textos neutros.**
@@ -689,6 +694,20 @@ Gera os instaladores com dois cliques.
 ### 1.0.0 — 2026-11-09
 
 **Primeira versão.**
+
+---
+
+<a id="ferramentas"></a>
+
+## `ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`
+
+Ferramentas de quem mantém o código (não entram no instalador): refazem as imagens do README. Usam o Playwright, instalado como dependência de desenvolvimento.
+
+### 1.0.0 — 2026-12-16
+
+**Primeira versão.**
+- `gerar-capturas.js` (`npm run capturas`): abre o aplicativo real no modo `--demo`, com uma pasta de dados temporária e sem o quiosque, e salva as capturas de `docs/screenshots/` (tela principal nos temas escuro e claro, cartão de preço com e sem estoque, abas das configurações e janela de configuração inicial).
+- `gerar-marca.js` (`npm run marca`): gera o banner (`docs/branding/banner.png`), a prévia para redes sociais (`docs/branding/social-preview.png`) e a cópia do ícone (`docs/branding/icon.png`) a partir do ícone do aplicativo e da captura do cartão de preço.
 
 ---
 
