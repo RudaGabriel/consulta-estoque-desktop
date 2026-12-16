@@ -1,60 +1,77 @@
-<div align="center">
+<p align="center">
+  <img src="docs/branding/banner.png" alt="Consulta Estoque: consulta de preço e estoque para o balcão, somente leitura, para o Windows" width="100%">
+</p>
 
-<img src="build/icone.png" width="96" alt="Consulta Estoque">
+<h1 align="center">
+  <img src="docs/branding/icon.png" alt="" width="40" height="40" align="top">
+  Consulta Estoque
+</h1>
 
-# 🔎 Consulta Estoque
+<p align="center">
+  Consulta de preço e estoque sobre banco de dados Firebird, com leitor de código de barras e tela cheia (quiosque), para o Windows.
+</p>
 
-### Consulta de preço e estoque sobre banco de dados Firebird, compatível com leitores de código de barras
+<p align="center">
+  <img alt="aplicativo: v1.9.1" src="https://img.shields.io/badge/aplicativo-v1.9.1-2563EB?style=flat">
+  <img alt="plataforma: Windows 7 a 11" src="https://img.shields.io/badge/plataforma-Windows%207%20%7C%208%20%7C%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
+  <img alt="arquitetura: 64 e 32 bits" src="https://img.shields.io/badge/arquitetura-64%20e%2032%20bits-0E7490?style=flat">
+  <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
+  <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
+  <img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
+  <img alt="testes: 96 passando" src="https://img.shields.io/badge/testes-96%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
+  <img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
+</p>
 
-<img alt="aplicativo: v1.9.1" src="https://img.shields.io/badge/aplicativo-v1.9.1-2563EB?style=flat">
-<img alt="plataforma: Windows 7 a 11" src="https://img.shields.io/badge/plataforma-Windows%207%20%7C%208%20%7C%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
-<img alt="arquitetura: 64 e 32 bits" src="https://img.shields.io/badge/arquitetura-64%20e%2032%20bits-0E7490?style=flat">
-<img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
-<img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
-<img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
-<img alt="testes: 96 passando" src="https://img.shields.io/badge/testes-96%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
-<img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
+<p align="center">
+  <a href="#instalacao">Instalar</a> · <a href="#uso">Usar</a> · <a href="#leitor">Leitor</a> · <a href="#quiosque">Quiosque e senha</a> · <a href="#modos">Modos</a> · <a href="#banco">Banco automático</a> · <a href="#configuracao">Configurar</a> · <a href="#antigos">PCs antigos</a> · <a href="#atualizacoes">Atualizações</a> · <a href="#seguranca">Segurança</a> · <a href="#problemas">Problemas</a>
+</p>
 
-<img alt="Electron: 44.9.3" src="https://img.shields.io/badge/Electron-44.9.3-47848F?style=flat&logo=electron&logoColor=white">
-<img alt="Electron legado: 22.3.27" src="https://img.shields.io/badge/Electron%20legado-22.3.27%20%28Win%207%2F8%29-47848F?style=flat&logo=electron&logoColor=white">
-<img alt="Chromium: 152" src="https://img.shields.io/badge/Chromium-152%20%7C%20108-4285F4?style=flat&logo=googlechrome&logoColor=white">
-<img alt="Node.js: 24 | 16" src="https://img.shields.io/badge/Node.js-24%20%7C%2016%20%28embutido%29-339933?style=flat&logo=nodedotjs&logoColor=white">
-<img alt="JavaScript: ES2020" src="https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?style=flat&logo=javascript&logoColor=black">
-<img alt="HTML5" src="https://img.shields.io/badge/HTML5-tela-E34F26?style=flat&logo=html5&logoColor=white">
-<img alt="CSS" src="https://img.shields.io/badge/CSS-temas%20claro%20e%20escuro-1572B6?style=flat&logo=css&logoColor=white">
-<img alt="Banco: Firebird" src="https://img.shields.io/badge/banco-Firebird-B71C1C?style=flat">
-<img alt="node-firebird: 2.19.1" src="https://img.shields.io/badge/node--firebird-2.19.1-CB3837?style=flat&logo=npm&logoColor=white">
-<img alt="electron-builder: 26.18.0" src="https://img.shields.io/badge/electron--builder-26.18.0-1F2937?style=flat&logo=electron&logoColor=white">
-<img alt="NSIS: instalador" src="https://img.shields.io/badge/NSIS-instalador%20e%20port%C3%A1til-5B21B6?style=flat">
-<img alt="gbak: cópia do banco" src="https://img.shields.io/badge/gbak-c%C3%B3pia%20do%20banco-7F1D1D?style=flat">
-<img alt="node:test" src="https://img.shields.io/badge/node%3Atest-testes%20nativos-5FA04E?style=flat&logo=nodedotjs&logoColor=white">
-<img alt="Playwright: teste da tela" src="https://img.shields.io/badge/Playwright-teste%20da%20tela-2EAD33?style=flat&logo=playwright&logoColor=white">
-<img alt="GitHub Actions: build" src="https://img.shields.io/badge/GitHub%20Actions-build%20autom%C3%A1tico-2088FF?style=flat&logo=githubactions&logoColor=white">
+O **Consulta Estoque** é um aplicativo de Windows, de **janela própria** (não abre no navegador), para consultar **preço e estoque** dos produtos guardados num banco de dados **Firebird** (arquivo `SMALL.FDB`). Ele **nunca escreve no banco**: pode ficar ligado o dia todo num computador do balcão ou do corredor da loja sem risco para o caixa. Com um **leitor de código de barras** USB ou Bluetooth (modo teclado, inclusive leitores 2D), basta passar o produto: o preço aparece em destaque na tela.
 
-**Passe o leitor e veja o preço na hora · Tela cheia permanente (quiosque) com senha do administrador · Localiza o banco de dados automaticamente ou por seleção manual · Três modos: Instantâneo (padrão), Cópia do banco ou Leitura direta · Nunca escreve no banco · Funciona sem internet e até com o servidor fora do ar · Do PC antigo (Windows 7, 32 bits) ao mais novo**
+![Cartão de preço do Consulta Estoque com o preço em destaque, o estoque, a unidade e o código de barras](docs/screenshots/cartao-preco-escuro.png)
 
-[Instalar](#instalacao) · [Usar](#uso) · [Leitor](#leitor) · [Quiosque e senha](#quiosque) · [Modos](#modos) · [Banco automático](#banco) · [Configurar](#configuracao) · [PCs antigos](#antigos) · [Atualizações](#atualizacoes) · [Segurança](#seguranca) · [Problemas](#problemas)
+## 📸 Capturas de tela
 
-</div>
+As capturas abaixo foram feitas no modo de demonstração (`--demo`), com produtos de exemplo e sem banco de dados.
 
----
-
-## O que é
-
-Um aplicativo de Windows, de **janela própria** (não abre no navegador), para consultar **preço e estoque** dos produtos guardados num banco de dados **Firebird** (arquivo `SMALL.FDB`). Pode ser usado num computador no balcão ou no corredor da loja e é compatível com **leitores de código de barras USB ou Bluetooth** (modo teclado, inclusive leitores 2D): ao ler o produto, o preço aparece em destaque na tela.
-
-| | |
+| Tela principal (tema escuro) | Tela principal (tema claro) |
 |---|---|
-| 🏷️ **Cartão de preço** | O produto lido abre num cartão com o preço em destaque, o estoque, a unidade e o código de barras. A próxima leitura já substitui a anterior. |
-| 🌐 **Localiza o banco automaticamente** | Pergunta se o banco fica **na rede**, **neste computador** ou se será informado por **seleção manual**. Na busca automática, começa pelo local escolhido e **examina tudo**: disco deste computador, pastas compartilhadas e a rede inteira. Sem `SMALL.FDB` em lugar nenhum, mostra os outros arquivos `.FDB` achados para você escolher. |
-| 🔎 **Busca avançada** | Coringa `*` (`RAÇÃO*10KG`) e filtros de preço e de peso na própria busca: `RAÇÃO >50` (R$ 50 ou mais), `RAÇÃO <50` (até R$ 50) e `RAÇÃO >9KG` (9 kg ou mais). |
-| 🔁 **Três modos** | **Instantâneo** (padrão): uma leitura rápida e leve a cada intervalo (e ao abrir o aplicativo), sem instalar nada; o produto aberto é relido na hora. **Cópia do banco** (gbak): copia o banco inteiro para este computador, em intervalos de horas ou uma vez ao dia, no horário escolhido. **Leitura direta**: lista a cada minuto e produto aberto ao vivo. Os três funcionam com o servidor fora do ar (estoque salvo). |
-| 💾 **Abre na hora** | O último estoque carregado fica salvo no computador e aparece assim que o aplicativo abre, mesmo sem rede; logo em seguida é atualizado. Só a **Cópia do banco** (pesada) ainda no prazo não é refeita ao abrir. |
-| 📊 **Andamento** | Barra abaixo do topo enquanto o estoque atualiza: na **Cópia do banco**, a porcentagem e o tempo que falta (estimado pela última cópia); no **Instantâneo**, o tempo da leitura. |
-| 🔒 **Somente leitura** | Nunca grava nada no banco de dados. |
-| 🔐 **Quiosque** | Abre em tela cheia e não sai dela; com a senha do administrador (opcional), não fecha sem ela. Se for fechado à força ou travar, **é reaberto automaticamente em 1 a 2 segundos**. Abre junto com o Windows, uma instância só. |
-| ⬆️ **Atualizações** | Verifica se há versão nova (uma vez ao dia, por semana ou por mês, ou só pelo botão **Verificar agora**). Qualquer pessoa pode verificar e mudar a frequência; baixar e instalar exige a senha do administrador. Sem internet, nada muda. |
-| 🖥️ **PCs antigos e novos** | Versão moderna (Windows 10/11, 64 bits) e versão **legado** (Windows 7 a 11, 64 e 32 bits). Modo leve sem animações. |
+| ![Lista de produtos com busca, filtros de estoque e ordem, no tema escuro](docs/screenshots/tela-principal-escuro.png) | ![Busca por nome com o termo destacado nos resultados, no tema claro](docs/screenshots/tela-principal-claro.png) |
+
+**Cartão de preço:** o produto lido abre num cartão centralizado, como uma etiqueta de gôndola, para ler de longe. O estoque aparece em verde (com saldo), cinza (zerado) ou vermelho (negativo), e o selo *Ao vivo* indica que estoque e preço foram relidos do banco na hora:
+
+| Produto com estoque (tema escuro) | Produto sem estoque (tema claro) |
+|---|---|
+| ![Cartão de preço com o produto, o preço grande e o estoque em verde](docs/screenshots/cartao-preco-escuro.png) | ![Cartão de preço de um produto sem estoque, no tema claro](docs/screenshots/cartao-sem-estoque-claro.png) |
+
+**Primeira abertura:** o nome da loja e a senha do administrador são opcionais (sem senha, todas as funções ficam liberadas):
+
+<p align="center">
+  <img src="docs/screenshots/configuracao-inicial.png" alt="Janela de boas-vindas com os campos opcionais Nome da loja, Senha do administrador e Repita a senha" width="640">
+</p>
+
+**Configurações:** modos de leitura, banco de dados, opções do Windows (quiosque) e atualizações do aplicativo:
+
+| Consulta (modos de leitura) | Banco de dados |
+|---|---|
+| ![Aba Consulta com os modos Instantâneo, Cópia do banco e Leitura direta](docs/screenshots/config-consulta.png) | ![Aba Banco de dados com o servidor, o caminho e a localização do banco](docs/screenshots/config-banco.png) |
+
+| Windows (quiosque) | Atualizações |
+|---|---|
+| ![Aba Windows com as opções do quiosque: abrir com o Windows, persistência, sempre no topo e outras](docs/screenshots/config-windows.png) | ![Aba Atualizações com a verificação de versão, a frequência e o botão Baixar e instalar](docs/screenshots/atualizacoes.png) |
+
+## Recursos
+
+- **Cartão de preço.** O produto lido abre num cartão com o preço em destaque, o estoque, a unidade e o código de barras. A próxima leitura já substitui a anterior.
+- **Localiza o banco automaticamente.** Pergunta se o banco fica **na rede**, **neste computador** ou se será informado por **seleção manual**. Na busca automática, começa pelo local escolhido e **examina tudo**: disco deste computador, pastas compartilhadas e a rede inteira. Sem `SMALL.FDB` em lugar nenhum, mostra os outros arquivos `.FDB` achados para você escolher.
+- **Busca avançada.** Coringa `*` (`ARROZ*5KG`) e filtros de preço e de peso na própria busca: `ARROZ >50` (R$ 50 ou mais), `ARROZ <50` (até R$ 50) e `FARINHA >9KG` (9 kg ou mais).
+- **Três modos.** **Instantâneo** (padrão): uma leitura rápida e leve a cada intervalo (e ao abrir o aplicativo), sem instalar nada; o produto aberto é relido na hora. **Cópia do banco** (gbak): copia o banco inteiro para este computador, em intervalos de horas ou uma vez ao dia, no horário escolhido. **Leitura direta**: lista a cada minuto e produto aberto ao vivo. Os três funcionam com o servidor fora do ar (estoque salvo).
+- **Abre na hora.** O último estoque carregado fica salvo no computador e aparece assim que o aplicativo abre, mesmo sem rede; logo em seguida é atualizado. Só a **Cópia do banco** (pesada) ainda no prazo não é refeita ao abrir.
+- **Andamento.** Barra abaixo do topo enquanto o estoque atualiza: na **Cópia do banco**, a porcentagem e o tempo que falta (estimado pela última cópia); no **Instantâneo**, o tempo da leitura.
+- **Somente leitura.** Nunca grava nada no banco de dados.
+- **Quiosque.** Abre em tela cheia e não sai dela; com a senha do administrador (opcional), não fecha sem ela. Se for fechado à força ou travar, **é reaberto automaticamente em 1 a 2 segundos**. Abre junto com o Windows, uma instância só.
+- **Atualizações.** Verifica se há versão nova (uma vez ao dia, por semana ou por mês, ou só pelo botão **Verificar agora**). Qualquer pessoa pode verificar e mudar a frequência; baixar e instalar exige a senha do administrador. Sem internet, nada muda.
+- **PCs antigos e novos.** Versão moderna (Windows 10/11, 64 bits) e versão **legado** (Windows 7 a 11, 64 e 32 bits). Modo leve sem animações.
 
 <a id="instalacao"></a>
 
@@ -111,12 +128,12 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 | Quero… | Como |
 |---|---|
 | Ver o preço de um produto | **Passe o leitor** no código de barras. O cartão de preço abre automaticamente. |
-| Procurar pelo nome | Digite parte do nome (sem se preocupar com acentos ou maiúsculas): `racao gato`. |
-| Procurar com coringa | `*` representa "qualquer trecho": `racao*10kg` acha `RAÇÃO GATO 10KG` e `RAÇÃO CÃO 10KG` (as partes na ordem, no mesmo campo). |
-| Filtrar pelo preço | `racao >50` = rações de **R$ 50 ou mais**; `racao <50` = de **R$ 50 ou menos** (o próprio valor entra). Vale `>=`, `<=`, centavos (`<49,90`) e os dois juntos (`racao >50 <100`). |
-| Filtrar pelo peso | `racao >9kg` = rações de **9 kg ou mais**; `racao <500g` = de **até 500 g** (o próprio peso entra). Vale com espaço (`> 9 kg`), com vírgula (`>1,5kg`), em gramas (`g`, `gr`) e junto com o preço (`racao >9kg <200`). O peso de cada produto é o escrito na descrição (ex.: `RAÇÃO GATO 10KG`, `SACHÊ 85G`); produtos sem peso na descrição ficam de fora desse filtro. |
+| Procurar pelo nome | Digite parte do nome (sem se preocupar com acentos ou maiúsculas): `arroz tipo`. |
+| Procurar com coringa | `*` representa "qualquer trecho": `arroz*5kg` acha `ARROZ TIPO 1 5KG` e `ARROZ INTEGRAL 5KG` (as partes na ordem, no mesmo campo). |
+| Filtrar pelo preço | `arroz >50` = arroz de **R$ 50 ou mais**; `arroz <50` = de **R$ 50 ou menos** (o próprio valor entra). Vale `>=`, `<=`, centavos (`<49,90`) e os dois juntos (`arroz >20 <100`). |
+| Filtrar pelo peso | `farinha >9kg` = farinhas de **9 kg ou mais**; `tempero <500g` = de **até 500 g** (o próprio peso entra). Vale com espaço (`> 9 kg`), com vírgula (`>1,5kg`), em gramas (`g`, `gr`) e junto com o preço (`farinha >9kg <200`). O peso de cada produto é o escrito na descrição (ex.: `FARINHA DE TRIGO 10KG`, `TEMPERO 85G`); produtos sem peso na descrição ficam de fora desse filtro. |
 | Procurar pelo código interno | Digite o código: `123` também acha `00123`. |
-| Frase exata / tirar uma palavra | `"racao gato"` · `racao -filhote` (o `-` na frente exclui da busca os produtos com aquela palavra; a dica aparece ao lado dos filtros) |
+| Frase exata / tirar uma palavra | `"arroz tipo"` · `arroz -integral` (o `-` na frente exclui da busca os produtos com aquela palavra; a dica aparece ao lado dos filtros) |
 | Ver o produto em tamanho grande | O produto lido (ou clicado) abre num cartão **centralizado**, como uma etiqueta de gôndola: nome grande e o **preço ocupando cerca de 1/4 da altura da tela** ("R$" pequeno no alto), para ler de longe. Caixas vazias (unidade, código de barras, mínimo) não aparecem. |
 | Ver todos os campos do produto | No cartão, clique em **Todos os campos do produto** (só aparecem os campos preenchidos). |
 | Fechar o cartão | **Esc**, o **X** ou simplesmente **voltar a digitar** na busca. Um segundo **Esc** limpa a busca. |
@@ -132,8 +149,7 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 | Procurar uma versão nova do aplicativo | *Configurações → Atualizações → Verificar agora* (sem senha). Veja [Atualizações](#atualizacoes). |
 | Ver a situação do banco | Clique no indicador do topo (bolinha verde = atualizado, amarela = mostrando dados salvos porque o banco falhou, vermelha = sem conexão). Ao lado aparecem a hora da última atualização, o número de itens e o modo (instantâneo, cópia do banco ou leitura direta). |
 
-<details>
-<summary><b>Todos os atalhos de teclado</b></summary>
+### Atalhos de teclado
 
 | Tecla | Ação |
 |---|---|
@@ -144,7 +160,6 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 | **F10** ou **Ctrl+,** | Configurações |
 | **Ctrl+Shift+Q** | Sair do aplicativo (pede a senha do administrador) |
 | **Ctrl + + / − / 0** | Tamanho do texto |
-</details>
 
 ---
 
@@ -463,6 +478,16 @@ A trava vale **só para as conexões deste aplicativo**: o banco não é colocad
 
 ---
 
+## 🕵️ Privacidade
+
+O Consulta Estoque não tem servidores próprios, análises de uso nem rastreamento.
+
+- **Onde ficam os dados:** a configuração (`config.json`), o estoque salvo, o log e as cópias do banco ficam na pasta de dados deste computador (`%APPDATA%\Consulta Estoque`, ou `ConsultaEstoque-dados` ao lado do `.exe` portátil). Nada disso sai do computador.
+- **Rede:** o aplicativo conversa com o servidor do banco (porta 3050 do Firebird) e, **somente para procurar versões novas** (a frequência é escolhida em *Atualizações*, que também pode ficar em *nunca*), com a página de versões do projeto no GitHub. Esse pedido não leva dados da loja, do banco nem do computador; o arquivo baixado é conferido pela impressão digital SHA-256. Sem internet, nada muda.
+- **A tela não carrega nada da internet:** fontes, imagens e scripts são todos locais.
+
+---
+
 ## 📜 Logs e diagnóstico
 
 - `consulta-estoque.log` na pasta de dados (gira em 2 MB). Formato: `[DD-MM-AAAA] [HH:MM:SS] [CATEGORIA] mensagem`.
@@ -479,6 +504,24 @@ A trava vale **só para as conexões deste aplicativo**: o banco não é colocad
 
 ## 🧰 Tecnologias e bibliotecas
 
+<p align="center">
+  <img alt="Electron: 44.9.3" src="https://img.shields.io/badge/Electron-44.9.3-47848F?style=flat&logo=electron&logoColor=white">
+  <img alt="Electron legado: 22.3.27" src="https://img.shields.io/badge/Electron%20legado-22.3.27%20%28Win%207%2F8%29-47848F?style=flat&logo=electron&logoColor=white">
+  <img alt="Chromium: 152" src="https://img.shields.io/badge/Chromium-152%20%7C%20108-4285F4?style=flat&logo=googlechrome&logoColor=white">
+  <img alt="Node.js: 24 | 16" src="https://img.shields.io/badge/Node.js-24%20%7C%2016%20%28embutido%29-339933?style=flat&logo=nodedotjs&logoColor=white">
+  <img alt="JavaScript: ES2020" src="https://img.shields.io/badge/JavaScript-ES2020-F7DF1E?style=flat&logo=javascript&logoColor=black">
+  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-tela-E34F26?style=flat&logo=html5&logoColor=white">
+  <img alt="CSS" src="https://img.shields.io/badge/CSS-temas%20claro%20e%20escuro-1572B6?style=flat&logo=css&logoColor=white">
+  <img alt="Banco: Firebird" src="https://img.shields.io/badge/banco-Firebird-B71C1C?style=flat">
+  <img alt="node-firebird: 2.19.1" src="https://img.shields.io/badge/node--firebird-2.19.1-CB3837?style=flat&logo=npm&logoColor=white">
+  <img alt="electron-builder: 26.18.0" src="https://img.shields.io/badge/electron--builder-26.18.0-1F2937?style=flat&logo=electron&logoColor=white">
+  <img alt="NSIS: instalador" src="https://img.shields.io/badge/NSIS-instalador%20e%20port%C3%A1til-5B21B6?style=flat">
+  <img alt="gbak: cópia do banco" src="https://img.shields.io/badge/gbak-c%C3%B3pia%20do%20banco-7F1D1D?style=flat">
+  <img alt="node:test" src="https://img.shields.io/badge/node%3Atest-testes%20nativos-5FA04E?style=flat&logo=nodedotjs&logoColor=white">
+  <img alt="Playwright: teste da tela" src="https://img.shields.io/badge/Playwright-teste%20da%20tela-2EAD33?style=flat&logo=playwright&logoColor=white">
+  <img alt="GitHub Actions: build" src="https://img.shields.io/badge/GitHub%20Actions-build%20autom%C3%A1tico-2088FF?style=flat&logo=githubactions&logoColor=white">
+</p>
+
 Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o próprio Electron/Node.
 
 | Parte | Tecnologia | Versão | Para quê |
@@ -494,6 +537,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 | Testes | `node:test` + `node:assert` | Node 20+ | 96 testes com Firebird, gbak e aplicativo simulados |
 | Senha | `crypto.pbkdf2` (Node) | — | *Hash* da senha do administrador com sal, comparação em tempo constante |
 | Teste da tela | Playwright + Electron | — | Fluxo do leitor, cartão, configurações, tema e Electron 22 |
+| Imagens do README | Playwright (Chromium e Electron) | 1.63.0 | Capturas de tela reais (`npm run capturas`) e banner (`npm run marca`); só para quem mantém o código |
 | Build | GitHub Actions | — | Testes + instaladores a cada push |
 
 ---
@@ -548,10 +592,25 @@ npm test
 | `src/config.js`, `src/registro.js` | Configuração validada e log |
 | `src/vigia.js` | Persistência: reabre o aplicativo fechado sem a senha |
 | `src/demo.js` | Firebird simulado (testes e `--demo`) |
+| `ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js` | Refazem as capturas de tela (aplicativo real em `--demo`) e as imagens de marca |
+| `docs/screenshots/`, `docs/branding/` | Capturas de tela, ícone, banner e prévia social do README |
 | `electron-builder.config.js` | Variantes moderna e legado do instalador |
 | `gerar-instalador.bat` | Gera os instaladores com dois cliques |
 | `.github/workflows/build.yml` | CI: testes e instaladores; a cada versão nova na `main`, publica a Release automaticamente |
 | `CHANGELOG.md`, `CLAUDE.md` | Histórico de versões e regras do projeto (seguidas por quem mantém o código) |
+
+---
+
+## ⚠️ Limitações conhecidas
+
+- **Só Windows.** Não há versão para Linux nem macOS. A versão **legado** atende o Windows 7, 8 e 8.1 e os computadores de 32 bits.
+- **Banco Firebird com tabela de produtos reconhecível.** O aplicativo lê a tabela de produtos pelo nome das colunas (código, descrição, código de barras ou referência, estoque, preço...). Um banco com nomes muito diferentes pode exigir ajuste; o log (*Configurações → Diagnóstico*) mostra quais colunas foram lidas.
+- **O que o caixa ainda não gravou não aparece.** A leitura vê apenas o que já foi gravado no banco (uma venda em andamento só entra depois de concluída).
+- **A lista tem a idade da última leitura.** No **Instantâneo** e na **Cópia do banco**, a lista mostra o estoque do último intervalo (padrão 3 horas; *Atualizar*/F5 a qualquer momento). O produto aberto é relido na hora no **Instantâneo** e na **Leitura direta**; na **Cópia do banco**, o valor é o da cópia.
+- **Sem leitor por câmera.** Só leitores de código de barras no modo teclado. Um QR Code só é reconhecido quando contém exatamente o código, o EAN ou a referência do produto.
+- **Cadastros sem descrição ficam de fora**, pois não identificam o produto (o log registra quantos foram ignorados).
+- **Sem assinatura digital.** O Windows pode mostrar o aviso "O Windows protegeu o computador" na primeira execução (veja a [instalação](#instalacao)).
+- **A busca automática do banco examina tudo** (disco, pastas compartilhadas e rede) e pode levar alguns minutos em redes grandes, sempre com prazo; nada trava a tela enquanto isso. A **Seleção manual** dispensa a busca.
 
 ---
 
@@ -580,13 +639,26 @@ npm test
 | Windows 7/8 ou 32 bits não abre | Use a versão **legado** |
 | Como fechar o aplicativo? | **Ctrl+Shift+Q** e a senha do administrador |
 | Esqueci a senha do administrador | Veja [Esqueci a senha](#quiosque) |
-| Mensagem "falha de conexão com o servidor" / "AggregateError" | Era o aviso cru de quando o servidor não responde em nenhum endereço (IPv4 e IPv6). Agora aparece explicado: confira se o servidor está ligado e na mesma rede |
 | "Installer integrity check has failed" ao abrir o instalador | O arquivo chegou estragado no download (conexão caiu, cópia por pendrive, antivírus). **Baixe novamente** da página de Releases. Para conferir: no PowerShell, `Get-FileHash .\NOME-DO-ARQUIVO.exe -Algorithm SHA256` e compare com o `SHA256SUMS.txt` da Release — tem de ser igual |
 | Quero tirar o aplicativo do computador sem deixar nada | **Instalado:** *Configurações do Windows → Aplicativos → Consulta Estoque → Desinstalar* — o desinstalador apaga também a pasta de dados, as cópias do banco, os instaladores baixados e o início com o Windows. **Portátil:** *Administrador → Apagar esta versão portátil* (com confirmação): o aplicativo fecha e, em alguns segundos (até 2 minutos se o antivírus estiver examinando o arquivo), apaga o `.exe`, a pasta `ConsultaEstoque-dados`, as cópias e o início com o Windows. O Firebird instalado à parte (se houver) continua, pois outros programas podem usá-lo |
 | Preciso usar outro programa nesse computador | *Administrador → Modo manutenção* (sai da tela cheia até você voltar) |
 | Fechei pelo Gerenciador de Tarefas e ele voltou | É a persistência. Para desligar: *Windows → Persistência* (com a senha) |
 | Produtos sem descrição não aparecem | Proposital: cadastros sem descrição (vazios ou incompletos, geralmente sem estoque e com preço simbólico) são ignorados, pois não identificam o produto. O log registra quantos foram ignorados. Para que apareçam, preencha a descrição no sistema de gestão |
 | Acentos estranhos | Informe o log ao desenvolvedor; o aplicativo tenta UTF-8, Windows-1252 e latin1 automaticamente |
+
+---
+
+## 🤝 Como contribuir
+
+Problemas (*issues*) e *pull requests* são bem-vindos. As verificações exigem o [Node.js](https://nodejs.org) 20 ou posterior; execute `npm ci` uma vez e, depois:
+
+- `npm test`: os testes automáticos (sem Firebird real nem internet).
+- `npm run demo`: abre o aplicativo com produtos de exemplo, sem banco.
+- `npm run capturas`: refaz as capturas de `docs/screenshots/` abrindo o aplicativo real no modo `--demo` (num Linux sem tela: `xvfb-run -a -s "-screen 0 2800x1800x24" npm run capturas`).
+- `npm run marca`: refaz o banner, a prévia social e o ícone de `docs/branding/` a partir do ícone do aplicativo e da captura do cartão (precisa do Chromium do Playwright: `npx playwright install chromium`).
+- `npm run dist` e `npm run dist:legado`: geram os instaladores (veja a [instalação](#instalacao)).
+
+**Versões publicadas automaticamente:** quando uma versão nova chega à `main` (campo `version` do `package.json`), o GitHub Actions roda os testes, gera os instaladores e cria a Release com os arquivos e o `SHA256SUMS.txt`. As regras de quem mantém o código (idioma, somente leitura, compatibilidade com PCs antigos, histórico de versões) estão em [`CLAUDE.md`](CLAUDE.md).
 
 ---
 

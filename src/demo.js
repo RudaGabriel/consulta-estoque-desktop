@@ -1,7 +1,7 @@
 "use strict";
 /**
  * demo.js
- * @version 1.2.0
+ * @version 1.2.1
  * @author Ruda Gabriel
  * @description Firebird SIMULADO: usado pelos testes automáticos e pelo modo de
  *              demonstração (Consulta Estoque.exe --demo), que mostra a tela com
@@ -9,6 +9,7 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
+ *   1.2.1 — Catálogo do modo de demonstração com produtos genéricos e coerentes (mercearia, limpeza, papelaria).
  *   1.2.0 — Textos neutros.
  *   1.1.0 — Responde a versão do Firebird (ENGINE_VERSION) quando o banco simulado tem `versao`.
  */
@@ -109,21 +110,34 @@ function bancoExemplo(extra) {
     return Object.assign({ tabela: "ESTOQUE", cols: COLS, linhas: linhasExemplo() }, extra || {});
 }
 
-// Catálogo de demonstração maior (nomes neutros), para ver a tela cheia.
+// Catálogo de demonstração maior (produtos genéricos, com preços verossímeis), para ver a tela cheia.
+const CATALOGO_DEMO = [
+    ["ARROZ TIPO 1", [["1KG", 6.49], ["5KG", 25.9]]], ["FEIJÃO CARIOCA", [["500G", 4.99], ["1KG", 8.9]]],
+    ["MACARRÃO ESPAGUETE", [["500G", 4.29]]], ["AÇÚCAR REFINADO", [["1KG", 4.79], ["5KG", 19.5]]],
+    ["CAFÉ TORRADO", [["250G", 12.9], ["500G", 23.9]]], ["FARINHA DE TRIGO", [["1KG", 5.49], ["5KG", 24.9]]],
+    ["ÓLEO DE SOJA", [["900ML", 7.99]]], ["DETERGENTE LÍQUIDO", [["500ML", 2.79]]], ["SABÃO EM PÓ", [["1KG", 11.9], ["2KG", 21.9]]],
+    ["PAPEL HIGIÊNICO", [["4 ROLOS", 6.9], ["12 ROLOS", 17.9]]], ["CADERNO BROCHURA", [["96 FOLHAS", 9.9], ["200 FOLHAS", 18.9]]],
+    ["CANETA ESFEROGRÁFICA AZUL", [["UN", 1.99], ["CX 50", 79.9]]], ["LÂMPADA LED", [["9W", 8.9], ["12W", 11.9]]],
+    ["PILHA ALCALINA AA", [["2 UN", 7.9], ["4 UN", 13.9]]]
+];
 function bancoDemo() {
-    const nomes = ["RAÇÃO GATO", "RAÇÃO CÃO", "AREIA HIGIÊNICA", "PETISCO", "COLEIRA", "SHAMPOO", "BEBEDOURO", "COMEDOURO", "BRINQUEDO", "CAMA"];
-    const tam = ["1KG", "3KG", "10KG", "P", "M", "G", "500ML", "UN"];
-    const linhas = linhasExemplo().slice(0, 3);
+    // Os três primeiros mostram os estados do estoque: com saldo, zerado e negativo (e inativo).
+    const linhas = [
+        { CODIGO: "00123", DESCRICAO: "ARROZ TIPO 1 5KG", REFERENCIA: "7891234567895", QTD_ATUAL: 12, PRECO: 25.9, MEDIDA: "UN", ATIVO: "0", FORNECEDOR: "DISTRIBUIDORA 1" },
+        { CODIGO: "00124", DESCRICAO: "FEIJÃO CARIOCA 1KG", REFERENCIA: "7891234567000", QTD_ATUAL: 0, PRECO: 8.9, MEDIDA: "UN", ATIVO: "0", FORNECEDOR: "DISTRIBUIDORA 2" },
+        { CODIGO: "00125", DESCRICAO: "AÇÚCAR REFINADO 5KG", REFERENCIA: "7890000000017", QTD_ATUAL: -2, PRECO: 19.5, MEDIDA: "UN", ATIVO: "1", FORNECEDOR: "DISTRIBUIDORA 1" }
+    ];
+    const jaTem = new Set(linhas.map(l => l.DESCRICAO));
     let n = 0;
-    for (const nome of nomes) for (const t of tam) {
+    for (const [nome, tamanhos] of CATALOGO_DEMO) for (const [t, preco] of tamanhos) {
+        const descricao = nome + " " + t;
+        if (jaTem.has(descricao)) continue;
         n++;
-        const cod = String(300 + n).padStart(5, "0");
         const ean = "789" + String(1000000000 + n * 7919).slice(0, 9);
         let s = 0; for (let i = 0; i < 12; i++) s += Number(ean[i]) * (i % 2 ? 3 : 1);
         linhas.push({
-            CODIGO: cod, DESCRICAO: nome + " " + t, REFERENCIA: ean + ((10 - s % 10) % 10),
-            QTD_ATUAL: (n * 37) % 23 - 3, PRECO: Math.round((5 + (n * 13.7) % 180) * 100) / 100,
-            MEDIDA: t.endsWith("ML") || t.endsWith("KG") ? "UN" : "PC", ATIVO: n % 17 ? "0" : "1", FORNECEDOR: "FORNECEDOR " + "ABCDE"[n % 5]
+            CODIGO: String(300 + n).padStart(5, "0"), DESCRICAO: descricao, REFERENCIA: ean + ((10 - s % 10) % 10),
+            QTD_ATUAL: (n * 37) % 23 + 1, PRECO: preco, MEDIDA: "UN", ATIVO: "0", FORNECEDOR: "DISTRIBUIDORA " + (1 + n % 5)
         });
     }
     return { tabela: "ESTOQUE", cols: COLS, linhas };
