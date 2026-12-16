@@ -29,7 +29,7 @@ Versões em uso hoje:
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
 | [`gerar-instalador.bat`](#gerar-instaladorbat) | 1.0.0 |
 | [`ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`](#ferramentas) | 1.0.0 |
-| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.0.0 |
+| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.1.0 |
 | [`.github/workflows/build.yml`](#githubworkflowsbuildyml) | 1.4.2 |
 
 ---
@@ -717,6 +717,13 @@ Ferramentas de quem mantém o código (não entram no instalador): refazem as im
 ## `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`
 
 Diagnóstico de preço desatualizado, somente leitura: usa a conexão blindada do aplicativo (`src/firebird.js`) e não grava nada no banco nem exibe a senha do Firebird.
+
+### 1.1.0 — 2026-12-16
+
+**Caminho do banco e busca do produto.**
+- O `.bat` pergunta primeiro o **caminho do banco** (`SERVIDOR:C:\pasta\SMALL.FDB`; só Enter usa o banco do aplicativo) e depois o produto e o preço novo. `--caminho` aceita `SERVIDOR:caminho`, `SERVIDOR/porta:caminho` ou só o caminho local; pasta compartilhada (`\\servidor\pasta`) é recusada com explicação.
+- O produto pode ser informado por **código** (com ou sem zeros à esquerda), **código de barras** ou **nome**.
+- 3 testes novos em `test/descobrir-preco.test.js` (16 no total).
 
 ### 1.0.0 — 2026-12-16
 

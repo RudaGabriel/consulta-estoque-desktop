@@ -51,6 +51,30 @@ test("lerArgumentos: opções, valores com = e erros claros", () => {
     assert.strictEqual(Dp.lerArgumentos(undefined).erro, null);
 });
 
+test("lerCaminhoBanco: servidor:caminho, porta, caminho local, aspas e pasta compartilhada recusada", () => {
+    assert.deepStrictEqual(Dp.lerCaminhoBanco("SRV:C:\\Pasta\\SMALL.FDB"), { host: "SRV", porta: undefined, caminho: "C:\\Pasta\\SMALL.FDB" });
+    assert.deepStrictEqual(Dp.lerCaminhoBanco("192.168.0.10/3051:D:/dados/small.fdb"), { host: "192.168.0.10", porta: 3051, caminho: "D:/dados/small.fdb" });
+    assert.deepStrictEqual(Dp.lerCaminhoBanco("srv:/var/db/x.fdb"), { host: "srv", porta: undefined, caminho: "/var/db/x.fdb" });
+    assert.deepStrictEqual(Dp.lerCaminhoBanco('  "C:\\Pasta\\SMALL.FDB" '), { caminho: "C:\\Pasta\\SMALL.FDB" }, "só o caminho, sem servidor");
+    assert.deepStrictEqual(Dp.lerCaminhoBanco("C:/Pasta/SMALL.FDB"), { caminho: "C:/Pasta/SMALL.FDB" }, "C:/ é unidade, não servidor");
+    assert.deepStrictEqual(Dp.lerCaminhoBanco("/var/db/x.fdb"), { caminho: "/var/db/x.fdb" });
+    assert.match(Dp.lerCaminhoBanco("\\\\srv\\Pasta\\SMALL.FDB").erro, /pasta compartilhada/);
+    assert.match(Dp.lerCaminhoBanco("srv/99999:C:\\x\\SMALL.FDB").erro, /porta/);
+    assert.match(Dp.lerCaminhoBanco("   ").erro, /vazio/);
+    assert.match(Dp.lerCaminhoBanco(undefined).erro, /vazio/);
+});
+
+test("lerArgumentos: --caminho no formato servidor:caminho preenche o servidor, e --host/--porta explícitos vencem", () => {
+    let r = Dp.lerArgumentos(["--caminho", "SRV/3051:C:\\A\\SMALL.FDB", "--produto", "x"]);
+    assert.strictEqual(r.erro, null);
+    assert.deepStrictEqual(r.opcoes, { caminho: "C:\\A\\SMALL.FDB", host: "SRV", porta: "3051", produto: "x" });
+    r = Dp.lerArgumentos(["--host", "outro", "--porta", "3060", "--caminho", "SRV/3051:C:\\A\\SMALL.FDB"]);
+    assert.strictEqual(r.opcoes.host, "outro");
+    assert.strictEqual(r.opcoes.porta, "3060");
+    assert.strictEqual(r.opcoes.caminho, "C:\\A\\SMALL.FDB");
+    assert.match(Dp.lerArgumentos(["--caminho", "\\\\srv\\x"]).erro, /pasta compartilhada/);
+});
+
 test("montarAlvo: opções vencem o config; padrões quando faltar", () => {
     const cfg = { fbHost: "srv", fbPorta: 3050, fdbPath: "C:\\A\\SMALL.FDB", fbUser: "SYSDBA", fbPass: "x" };
     assert.deepStrictEqual(Dp.montarAlvo({}, cfg), { host: "srv", porta: 3050, caminho: "C:\\A\\SMALL.FDB", usuario: "SYSDBA", senha: "x" });
@@ -74,6 +98,9 @@ test("acharProdutos: código, código de barras, palavras sem acento e nada", ()
     const r = retratoDuasColunas();
     assert.deepStrictEqual(Dp.acharProdutos(r, "00124"), [1]);
     assert.deepStrictEqual(Dp.acharProdutos(r, "7891234567895"), [0]);
+    assert.deepStrictEqual(Dp.acharProdutos(r, "123"), [0], "código sem os zeros à esquerda");
+    assert.deepStrictEqual(Dp.acharProdutos(r, "0007891234567895"), [0], "barras com zeros a mais");
+    assert.deepStrictEqual(Dp.acharProdutos(r, "00123x"), [], "texto que não é número não perde o rigor");
     assert.deepStrictEqual(Dp.acharProdutos(r, "arroz"), [0, 1]);
     assert.deepStrictEqual(Dp.acharProdutos(r, "feijao carioca"), [2], "sem acento acha FEIJÃO");
     assert.deepStrictEqual(Dp.acharProdutos(r, "arroz integral"), [1]);
@@ -182,6 +209,18 @@ test("principal: leitura completa, relatório gravado, sem senha, só SELECT", a
     assert.ok(falso.sql.length > 0);
     assert.ok(falso.sql.every(q => /^\s*(\/\*.*?\*\/\s*)?(select|with)\b/i.test(q)), "só consultas de leitura chegam ao banco: " + falso.sql.find(q => !/^\s*(select|with)\b/i.test(q)));
     assert.ok(falso.transacoes.length > 0 && falso.transacoes.every(t => t.readOnly), "toda transação é somente leitura");
+});
+
+test("principal: o caminho no formato SERVIDOR:caminho abre o banco certo", async () => {
+    const falso = criarFbFalso({ "srv|C:\\A\\SMALL.FDB": bancoComDuasColunas() });
+    const pasta = tmp();
+    const linhas = [];
+    const codigo = await Dp.principal(["--caminho", "srv:C:\\A\\SMALL.FDB", "--produto", "7891234567895", "--preco", "25,90", "--saida", path.join(pasta, "r.txt")],
+        { Firebird: FB.blindar(falso, 2), escrever: t => linhas.push(t), ambiente: { APPDATA: pasta }, plataforma: "win32" });
+    assert.strictEqual(codigo, 0, linhas.join("\n"));
+    assert.strictEqual(falso.attaches[0].host, "srv");
+    assert.strictEqual(falso.attaches[0].database, "C:\\A\\SMALL.FDB");
+    assert.match(linhas.join("\n"), /coluna principal = PRECO_NOVO/);
 });
 
 test("principal: usa o config.json do aplicativo quando não há opções de banco", async () => {

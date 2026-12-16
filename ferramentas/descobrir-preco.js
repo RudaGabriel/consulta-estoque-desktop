@@ -1,5 +1,5 @@
 // Consulta Estoque — ferramentas/descobrir-preco.js
-// @version 1.0.0
+// @version 1.1.0
 // @author Ruda Gabriel
 // Histórico completo das versões: CHANGELOG.md no repositório.
 //
@@ -30,7 +30,7 @@ const Dados = require('../src/estoque-dados.js');
 const Busca = require('../src/estoque-busca.js');
 const Config = require('../src/config.js');
 
-const VERSAO = '1.0.0';
+const VERSAO = '1.1.0';
 const MAX_PRODUTOS = 3;             // produtos detalhados no relatório
 const MAX_ANALISADOS = 10;          // produtos considerados na comparação das colunas
 const TOLERANCIA = 0.005;           // diferença aceita entre o preço informado e o do banco
@@ -57,6 +57,25 @@ function lerNumero(texto) {
     return Number.isFinite(n) ? n : null;
 }
 
+/**
+ * Caminho do banco como o usuário digita: "SERVIDOR:C:\pasta\SMALL.FDB", "192.168.0.10/3051:C:\pasta\SMALL.FDB"
+ * ou só "C:\pasta\SMALL.FDB". Devolve { host, porta, caminho } (host e porta só quando informados) ou { erro }.
+ * Pasta compartilhada (\\servidor\pasta) é recusada: o banco é aberto pelo Firebird do servidor.
+ */
+function lerCaminhoBanco(texto) {
+    const t = String(texto == null ? '' : texto).trim().replace(/^"+|"+$/g, '').trim();
+    if (!t) return { erro: 'O caminho do banco está vazio.' };
+    if (/^\\\\/.test(t) || /^\/\/[^/]/.test(t)) {
+        return { erro: 'Informe o caminho no formato do Firebird, como SERVIDOR:C:\\pasta\\SMALL.FDB: o banco não é aberto por pasta compartilhada (\\\\servidor\\pasta).' };
+    }
+    // O nome do servidor tem 2 caracteres ou mais (assim "C:\..." e "C:/..." são caminhos locais, não servidores).
+    const m = /^([^\s:\\/]{2,})(?:\/(\d{1,5}))?:((?:[A-Za-z]:[\\/]|\/).+)$/.exec(t);
+    if (!m) return { caminho: t };
+    const porta = m[2] ? Number(m[2]) : undefined;
+    if (porta !== undefined && !(porta >= 1 && porta <= 65535)) return { erro: 'A porta informada no caminho do banco não é válida: ' + m[2] };
+    return { host: m[1], porta, caminho: m[3] };
+}
+
 /** Argumentos da linha de comando → opções. Devolve { opcoes, erro, ajuda }. */
 function lerArgumentos(argv) {
     const opcoes = {};
@@ -74,6 +93,13 @@ function lerArgumentos(argv) {
         else if (i + 1 < lista.length && !String(lista[i + 1]).startsWith('--')) valor = String(lista[++i]);
         else return { opcoes, erro: 'Falta o valor de ' + nome + '.', ajuda: false };
         opcoes[chaves[nome]] = valor;
+    }
+    if (opcoes.caminho !== undefined) {
+        const c = lerCaminhoBanco(opcoes.caminho);
+        if (c.erro) return { opcoes, erro: c.erro, ajuda: false };
+        opcoes.caminho = c.caminho;
+        if (c.host && opcoes.host === undefined) opcoes.host = c.host;
+        if (c.porta !== undefined && opcoes.porta === undefined) opcoes.porta = String(c.porta);
     }
     if (opcoes.preco !== undefined && lerNumero(opcoes.preco) === null) {
         return { opcoes, erro: 'O preço informado não é um número válido: ' + opcoes.preco, ajuda: false };
@@ -119,11 +145,16 @@ function acharProdutos(r, termo) {
     if (!t || !r || !Array.isArray(r.linhas)) return [];
     const ip = r.idxPapel || {};
     const exato = t.toUpperCase();
+    const soNumero = /^\d+$/.test(t);
+    const semZeros = v => String(v).trim().replace(/^0+(?=\d)/, '');
     const doCodigo = [];
     r.linhas.forEach((lin, i) => {
         for (const p of ['codigo', 'barras', 'referencia']) {
             const k = ip[p];
-            if (k >= 0 && lin[k] != null && String(lin[k]).trim().toUpperCase() === exato) { doCodigo.push(i); break; }
+            if (!(k >= 0) || lin[k] == null) continue;
+            const v = String(lin[k]).trim();
+            // Código, código de barras ou referência; números valem com ou sem zeros à esquerda (123 = 00123).
+            if (v.toUpperCase() === exato || (soNumero && /^\d+$/.test(v) && semZeros(v) === semZeros(t))) { doCodigo.push(i); break; }
         }
     });
     if (doCodigo.length) return doCodigo;
@@ -332,10 +363,11 @@ const AJUDA = [
     'Uso: node ferramentas/descobrir-preco.js --produto "<código ou palavras>" --preco <preço novo>',
     '',
     'Opções:',
-    '  --produto   código, código de barras ou palavras da descrição (ex.: "arroz 5kg")',
+    '  --produto   código, código de barras ou nome (palavras da descrição), ex.: "arroz 5kg"',
     '  --preco     preço novo que o produto deveria mostrar (ex.: 25,90)',
     '  --config    caminho do config.json do aplicativo (padrão: pasta de dados do aplicativo)',
-    '  --host --porta --caminho --usuario --senha   banco informado manualmente (vence o config.json)',
+    '  --caminho   banco, como SERVIDOR:C:\\pasta\\SMALL.FDB (ou só C:\\pasta\\SMALL.FDB); vence o config.json',
+    '  --host --porta --usuario --senha   demais dados do banco (vencem o config.json e o --caminho)',
     '  --saida     arquivo do relatório (padrão: ' + NOME_RELATORIO + ' na pasta atual)',
     '',
     'O relatório não contém a senha do Firebird. Envie o arquivo gerado a quem mantém o aplicativo.'
@@ -390,7 +422,7 @@ async function principal(argv, deps) {
     }
 }
 
-module.exports = { VERSAO, lerNumero, lerArgumentos, caminhosDeConfig, montarAlvo, acharProdutos, analisar, montarRelatorio, lerConfigDoAplicativo, lerLog, principal };
+module.exports = { VERSAO, lerNumero, lerCaminhoBanco, lerArgumentos, caminhosDeConfig, montarAlvo, acharProdutos, analisar, montarRelatorio, lerConfigDoAplicativo, lerLog, principal };
 
 if (require.main === module) {
     principal(process.argv.slice(2)).then(codigo => { process.exitCode = codigo; }, e => {

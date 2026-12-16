@@ -2,12 +2,13 @@
 setlocal
 chcp 65001 >nul
 :: =====================================================================
-::  descobrir-preco.bat                                          v1.0.0
+::  descobrir-preco.bat                                          v1.1.0
 ::  Autor: Ruda Gabriel
 ::  Diagnostico de preco desatualizado (SOMENTE LEITURA): pergunta o
-::  produto e o preco novo, le o banco do aplicativo e gera o arquivo
-::  relatorio-preco.txt na pasta do projeto. Precisa do Node.js 20 ou
-::  mais novo (e de internet na 1a vez, para instalar o driver).
+::  caminho do banco, o produto (codigo, codigo de barras ou nome) e o
+::  preco novo, le o banco e gera o arquivo relatorio-preco.txt na pasta
+::  do projeto. Precisa do Node.js 20 ou mais novo (e de internet na 1a
+::  vez, para instalar o driver do Firebird).
 :: =====================================================================
 cd /d "%~dp0.."
 where node >nul 2>nul
@@ -26,12 +27,22 @@ if not exist "node_modules\node-firebird" (
   )
 )
 echo.
+set "CAMINHO="
 set "PRODUTO="
 set "PRECO="
-set /p "PRODUTO=Codigo ou nome do produto (sem aspas): "
-set /p "PRECO=Preco novo do produto (exemplo 25,90): "
+echo 1) Caminho do banco, no formato SERVIDOR:C:\pasta\SMALL.FDB
+echo    (apenas Enter = usar o banco que o aplicativo ja usa)
+set /p "CAMINHO=Caminho do banco: "
 echo.
-node "ferramentas\descobrir-preco.js" --produto "%PRODUTO%" --preco "%PRECO%"
+set /p "PRODUTO=2) Codigo, codigo de barras ou nome do produto: "
+set /p "PRECO=3) Preco novo do produto (exemplo 25,90): "
+set "CAMINHO=%CAMINHO:"=%"
+set "PRODUTO=%PRODUTO:"=%"
+set "PRECO=%PRECO:"=%"
+set "ARGCAMINHO="
+if defined CAMINHO set ARGCAMINHO=--caminho "%CAMINHO%"
+echo.
+node "ferramentas\descobrir-preco.js" %ARGCAMINHO% --produto "%PRODUTO%" --preco "%PRECO%"
 echo.
 echo O relatorio ficou em: %CD%\relatorio-preco.txt
 echo Envie esse arquivo a quem mantem o aplicativo.

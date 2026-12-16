@@ -18,7 +18,7 @@
   <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
   <img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
-  <img alt="testes: 109 passando" src="https://img.shields.io/badge/testes-109%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
+  <img alt="testes: 112 passando" src="https://img.shields.io/badge/testes-112%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
   <img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
 </p>
 
@@ -534,7 +534,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 | Instalador | [electron-builder](https://www.electron.build) | 26.18.0 | Instalador NSIS e versão portátil, x64 e ia32 |
 | Tela | HTML5, CSS e JavaScript sem framework | — | Leve para PCs fracos; temas claro e escuro |
 | Som | Web Audio API | — | Bipe da leitura, sem arquivos de áudio |
-| Testes | `node:test` + `node:assert` | Node 20+ | 109 testes com Firebird, gbak e aplicativo simulados |
+| Testes | `node:test` + `node:assert` | Node 20+ | 112 testes com Firebird, gbak e aplicativo simulados |
 | Senha | `crypto.pbkdf2` (Node) | — | *Hash* da senha do administrador com sal, comparação em tempo constante |
 | Teste da tela | Playwright + Electron | — | Fluxo do leitor, cartão, configurações, tema e Electron 22 |
 | Imagens do README | Playwright (Chromium e Electron) | 1.63.0 | Capturas de tela reais (`npm run capturas`) e banner (`npm run marca`); só para quem mantém o código |
@@ -548,7 +548,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 npm test
 ```
 
-- **109 testes**, sem Firebird real:
+- **112 testes**, sem Firebird real:
   - **Firebird simulado** (`src/demo.js`): registra toda SQL e transação, para provar que nada de escrita sai;
   - **gbak simulado** (`test/mock-gbak.js`): backup, restauração, falhas e atraso.
 - **Trava de somente leitura:** comandos recusados, transação somente leitura, `node-firebird` 0.x e 1.x+.
@@ -563,7 +563,7 @@ npm test
 - **Administrador:** senha só como *hash*, chaves sensíveis, padrões do quiosque (barra de tarefas oculta, também em config antigo), cópia a cada 3 horas.
 - **Agenda da Cópia do banco:** uma vez ao dia no horário escolhido, nunca duas cópias seguidas (menos de 1 hora), cálculo do próximo horário e do último horário diário, volta para intervalos.
 - **Caminho no servidor:** servidor informado sem o caminho, troca de servidor apaga o caminho antigo; **seleção manual** sem nenhuma busca automática.
-- **Diagnóstico de preço:** leitura de argumentos e números (`25,90`, `1.234,56`), busca do produto sem acento, comparação das colunas numéricas com o preço informado (principal e reserva), relatório sem a senha e execução completa somente leitura.
+- **Diagnóstico de preço:** leitura de argumentos, do caminho do banco (`SERVIDOR:C:\pasta\SMALL.FDB`) e de números (`25,90`, `1.234,56`), busca do produto por código (com ou sem zeros), código de barras ou nome sem acento, comparação das colunas numéricas com o preço informado (principal e reserva), relatório sem a senha e execução completa somente leitura.
 - **Atualizações:** instalação silenciosa (`/S --updated --force-run`) ou com todos os detalhes, o aplicativo é aberto depois do instalador, caminhos com aspas ou `%` recusados, comparação de versões (só maior), escolha do arquivo pela variante, arquitetura e tipo, frequência da verificação, servidor que pede para tentar mais tarde (403/429), sem internet e sem resposta (prazo), endereço sem HTTPS recusado, download conferido pelo SHA-256 (arquivo diferente apagado).
 - **Agenda persistente:** com o servidor desligado na hora da cópia diária, nova tentativa em minutos (não no dia seguinte) até concluir; cópia cancelada pelo tempo máximo tenta novamente em 30 minutos.
 - **Apagar o portátil (processos de verdade):** espera o aplicativo fechar antes de apagar, apaga o `.exe` e a pasta de dados, reconhece a pasta temporária do portátil, nunca mexe em pasta de outro programa.
@@ -635,7 +635,7 @@ npm test
 | A busca não aceita `*`, `>` ou `>9kg` | *Configurações → Consulta*: ative **Busca com coringa** e **Filtro de preço e de peso na busca** |
 | "Versão do Firebird local incompatível" / Firebird daqui mais antigo | O aplicativo mostra as duas versões em *Banco de dados* e oferece **Trocar o Firebird deste computador** pela versão do servidor (com confirmação). Enquanto isso, usa a leitura instantânea |
 | Tela preta ou piscando | Desmarque **Aceleração gráfica** ou abra com `--sem-gpu` |
-| Preço antigo mesmo com o selo *Ao vivo* | O aplicativo leu o banco na hora, então o preço novo está em outra coluna ou o banco lido é uma cópia antiga. Com o Node.js 20 ou posterior, baixe o projeto (*Code → Download ZIP* no GitHub), extraia e abra `ferramentas\descobrir-preco.bat`; informe o código ou o nome de um produto e o preço novo. O arquivo `relatorio-preco.txt` (sem a senha do banco, somente leitura) mostra de qual banco o aplicativo lê, a data mais recente do conteúdo e a coluna que tem o preço novo |
+| Preço antigo mesmo com o selo *Ao vivo* | O aplicativo leu o banco na hora, então o preço novo está em outra coluna ou o banco lido é uma cópia antiga. Com o Node.js 20 ou posterior, baixe o projeto (*Code → Download ZIP* no GitHub), extraia e abra `ferramentas\descobrir-preco.bat`; informe o caminho do banco (`SERVIDOR:C:\pasta\SMALL.FDB`; Enter usa o do aplicativo), o código, o código de barras ou o nome de um produto e o preço novo. O arquivo `relatorio-preco.txt` (sem a senha do banco, somente leitura) mostra de qual banco o aplicativo lê, a data mais recente do conteúdo e a coluna que tem o preço novo |
 | Estoque ou preço desatualizado | Confira o horário em **Atualizado em…**, no topo. Na **Cópia do banco**, a lista mostra a última cópia (o produto aberto também); no **Instantâneo**, a lista é a do último intervalo, mas o **produto aberto é relido na hora** (selo *Ao vivo*, com a opção *Ao abrir um produto, reler estoque e preço ao vivo* ligada) e o aplicativo também lê o banco ao ser aberto. Use **Atualizar**/F5 ou reduza o intervalo em *Configurações → Consulta* (o Instantâneo é leve; 15 a 30 minutos funcionam bem). Sem o selo *Ao vivo*, o servidor não respondeu: o valor é o da última leitura. Persistindo, o log em *Configurações → Diagnóstico* traz a linha "Estoque carregado" com as colunas lidas para estoque e preço |
 | Demora para abrir | Use o **instalador** (a versão portátil descompacta o aplicativo inteiro a cada abertura). O estoque salvo aparece na hora e a atualização vem logo em seguida (uma leitura leve); antivírus examinando o aplicativo também atrasa — adicione a pasta do aplicativo às exceções |
 | Fechou logo ao abrir (PC antigo) | Abra novamente (com a persistência, ele é reaberto automaticamente): a abertura seguinte vem sem aceleração gráfica automaticamente. Se acontecer sempre, desmarque **Aceleração gráfica** |
