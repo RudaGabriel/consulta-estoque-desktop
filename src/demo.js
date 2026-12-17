@@ -1,7 +1,7 @@
 "use strict";
 /**
  * demo.js
- * @version 1.2.1
+ * @version 1.3.0
  * @author Ruda Gabriel
  * @description Firebird SIMULADO: usado pelos testes automáticos e pelo modo de
  *              demonstração (Consulta Estoque.exe --demo), que mostra a tela com
@@ -9,12 +9,11 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.2.1 — Catálogo do modo de demonstração com produtos genéricos e coerentes (mercearia, limpeza, papelaria).
- *   1.2.0 — Textos neutros.
- *   1.1.0 — Responde a versão do Firebird (ENGINE_VERSION) quando o banco simulado tem `versao`.
+ *   1.3.0 — Responde ao SELECT MAX(coluna de data) da tabela de produtos (frescor do banco);
+ *           `erroMax: ["COLUNA"]` simula falha nessa consulta para a coluna indicada.
  */
 // Firebird simulado (substitui o node-firebird).
-// bancos: { "host|CAMINHO": { tabela, cols:[{n,tp,tam}], linhas:[{COL: valor}], semTabela, octetsRecusa, authErro, versao } }
+// bancos: { "host|CAMINHO": { tabela, cols:[{n,tp,tam}], linhas:[{COL: valor}], semTabela, octetsRecusa, authErro, versao, erroMax } }
 // Registra toda SQL recebida em `sql` e toda transação em `transacoes`.
 
 function criarFbFalso(bancos) {
@@ -33,6 +32,17 @@ function criarFbFalso(bancos) {
         if (/FROM RDB\$RELATION_FIELDS/i.test(s)) {
             if (banco.semTabela) return [];
             return banco.cols.map((c, i) => ({ T: banco.tabela || "ESTOQUE", C: c.n, TP: c.tp, ST: c.st || 0, TAM: c.tam || 10, ESC: 0, POS: i }));
+        }
+        const mx = /^SELECT MAX\("([A-Z0-9_]+)"\) AS M FROM "ESTOQUE"/i.exec(s);
+        if (mx) {
+            if ((banco.erroMax || []).indexOf(mx[1].toUpperCase()) >= 0) throw new Error("falha simulada na consulta da data");
+            const limite = Date.now() + 2 * 86400000;
+            let melhor = null;
+            for (const l of banco.linhas) {
+                const t = l[mx[1]] instanceof Date ? l[mx[1]].getTime() : NaN;
+                if (isFinite(t) && t <= limite && (melhor === null || t > melhor)) melhor = t;
+            }
+            return [{ M: melhor === null ? null : new Date(melhor) }];
         }
         if (/^SELECT .* FROM "ESTOQUE"/i.test(s)) {
             const comOct = /character set octets/i.test(s);

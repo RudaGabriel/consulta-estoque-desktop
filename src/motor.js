@@ -1,7 +1,7 @@
 "use strict";
 /**
  * motor.js
- * @version 1.10.0
+ * @version 1.10.1
  * @author Ruda Gabriel
  * @description O coração do aplicativo: mantém o estoque em memória e atualizado
  *              conforme o modo escolhido, encontra o banco automaticamente e responde às
@@ -28,12 +28,8 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.10.0 — Log de leitura: cada produto aberto e cada carga da lista (inclusive o estoque
- *           salvo em disco) viram uma linha com rastro detalhado (via "vivo" ou "lista" e o motivo
- *           de não reler ao vivo, carga da lista usada, colunas que mudaram, cadastros repetidos,
- *           datas do cadastro, texto lido pelo leitor); notas de abertura e de troca de modo ou
- *           banco (inclusive a troca automática); resumoLeitura() para o diagnóstico; motivoSemAoVivo;
- *           contagem de cadastros repetidos calculada uma vez por carga da lista.
+ *   1.10.1 — A validação do banco devolve a data da atividade mais recente (frescor) e a coluna que a deu,
+ *           para a busca escolher o banco em uso quando há vários bancos que abrem.
  */
 
 const fs = require("fs");
@@ -47,7 +43,7 @@ const Localizar = require("./localizar-banco.js");
 const Copia = require("./copia-gbak.js");
 const InstalarFb = require("./instalar-firebird.js");
 
-const VERSAO = "1.10.0";
+const VERSAO = "1.10.1";
 const ARQ_CACHE = "estoque-cache.json.gz";
 const CHAVES_CONEXAO = ["modo", "metodoCopia", "fbHost", "fbPorta", "fdbPath", "fbUser", "fbPass", "gbakPath", "pastaCopias", "copiaTimeoutMin"];
 
@@ -316,7 +312,10 @@ function criarMotor(dep) {
         try {
             db = await FB.conectar(Firebird, { host, porta: cfg.fbPorta, caminho, usuario: cfg.fbUser, senha: cfg.fbPass }, 12000);
             const ok = await Dados.temTabelaProduto(db);
-            return ok ? { ok: true } : { ok: false, motivo: "o banco abriu, mas não tem a tabela de produtos" };
+            if (!ok) return { ok: false, motivo: "o banco abriu, mas não tem a tabela de produtos" };
+            // Data da atividade mais recente: a busca usa para preferir o banco em uso a uma cópia parada (0 = sem como saber).
+            const fr = await Dados.lerFrescorDetalhe(db);
+            return { ok: true, frescor: fr.ms, frescorColuna: fr.coluna };
         } catch (e) {
             const t = FB.tipoErro(e);
             return { ok: false, auth: t === "auth", inacessivel: t === "inacessivel", motivo: FB.mensagemDe(e).slice(0, 200) };

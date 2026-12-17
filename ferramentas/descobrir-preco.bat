@@ -37,7 +37,7 @@ set "DP_PRODUTO="
 set "DP_PRECO="
 set "DP_PRECO_ANTIGO="
 echo 1) Caminho do banco, no formato SERVIDOR:C:\pasta\SMALL.FDB
-echo    Apenas Enter = procurar o banco sozinho: primeiro na rede e depois neste computador
+echo    Apenas Enter = procurar o banco automaticamente: primeiro na rede e depois neste computador
 echo    ^(pode levar alguns minutos^).
 set /p "DP_CAMINHO=Caminho do banco: "
 echo.

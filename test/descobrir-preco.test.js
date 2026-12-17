@@ -399,6 +399,25 @@ test("lerConfigDoAplicativo: o primeiro vale, os demais são listados; explícit
     assert.strictEqual(Dp.lerConfigDoAplicativo({}, { APPDATA: tmp() }, "win32", SISTEMA_VAZIO).arquivo, null);
 });
 
+test("procurarBanco: a validação devolve a data da atividade (como o aplicativo), para escolher o banco em uso", async () => {
+    const cols = COLS.concat([{ n: "ULT_VENDA", tp: 35, tam: 8 }]);
+    const emUso = Object.assign(bancoComProduto(155), { cols });
+    emUso.linhas[0].ULT_VENDA = new Date(Date.now() - 3600000);
+    const { driver } = fbComEspiao({ "srv|C:\\A\\SMALL.FDB": emUso, "semdata|C:\\B\\SMALL.FDB": bancoComProduto(133) });
+    const respostas = {};
+    await Dp.procurarBanco(driver, { host: "", porta: 3050, caminho: "", usuario: "SYSDBA", senha: "masterkey" }, {
+        localizar: async dep => {
+            respostas.emUso = await dep.validar("srv", "C:\\A\\SMALL.FDB");
+            respostas.semData = await dep.validar("semdata", "C:\\B\\SMALL.FDB");
+            return { achado: { host: "srv", caminho: "C:\\A\\SMALL.FDB" }, outros: [], mensagem: "x" };
+        }
+    }, () => {});
+    assert.strictEqual(respostas.emUso.ok, true);
+    assert.strictEqual(respostas.emUso.frescor, emUso.linhas[0].ULT_VENDA.getTime());
+    assert.strictEqual(respostas.emUso.frescorColuna, "ULT_VENDA");
+    assert.strictEqual(respostas.semData.frescor, 0, "banco sem coluna de data: sem como comparar");
+});
+
 test("procurarBanco: abre cada candidato só para leitura com os padrões e registra o que foi testado", async () => {
     const { falso, opcoes, driver } = fbComEspiao({
         "srv|C:\\A\\SMALL.FDB": bancoComProduto(155),
