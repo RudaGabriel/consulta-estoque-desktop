@@ -45,20 +45,26 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 
 ### 1.10.0 — 2026-12-17
 
-**Log de leitura e diagnóstico para achar a causa de valores antigos.**
+**Log de leitura e diagnóstico para encontrar a causa de valores antigos.**
 
-- **Leituras recentes** (*Configurações → Diagnóstico*, área livre): uma linha de pares `chave=valor` por produto aberto no cartão, para cruzar depois com outras informações: código, código de barras, referência, descrição, preço e estoque, o valor que a lista tinha quando a leitura ao vivo trouxe outro (`lista R$…`), se o valor foi **relido ao vivo** do banco naquele instante (`via=vivo`) ou veio da **lista** da última leitura (`via=lista`, com a idade do dado e o motivo de não ter sido relido, como "releitura desligada", "cópia do banco não relê" ou "releitura falhou"), a carga da lista usada (`lista=#N`), o modo, as **colunas que mudaram** entre a lista e o banco (`mudou=`, só os nomes), cadastros repetidos (`rep=`, `repBarras=`), as datas do cadastro (`alt=`, `venda=`) e o texto lido pelo leitor (`q=`, `achados=`). Uma linha por carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados e duração), inclusive a do **estoque salvo em disco** ao abrir, e notas na abertura do aplicativo e quando o modo, o banco ou a releitura mudam. Guarda as últimas 1000 linhas e **no máximo 7 dias** (o que vier primeiro; cerca de 170 KB, nunca mais de 300 KB) em `leituras.log`, na pasta de dados, e retoma depois de reabrir o aplicativo.
+- **Leituras recentes** (*Configurações → Diagnóstico*, área livre): uma linha de pares `chave=valor` por produto aberto no cartão, para cruzar depois com outras informações: código, código de barras, referência, descrição, preço e estoque, o valor que a lista tinha quando a leitura ao vivo trouxe outro (`lista R$…`), se o valor foi **relido ao vivo** do banco naquele instante (`via=vivo`) ou veio da **lista** da última leitura (`via=lista`, com a idade do dado e o motivo de não ter sido relido, como "releitura desligada", "cópia do banco não relê" ou "releitura falhou"), a carga da lista usada (`lista=#N`), o modo, as **colunas que mudaram** entre a lista e o banco (`mudou=`, só os nomes), cadastros repetidos (`rep=`, `repBarras=`), as datas do cadastro (`alt=`, `venda=`) e o texto lido pelo leitor (`q=`, `encontrados=`). Uma linha por carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados e duração), inclusive a do **estoque salvo em disco** ao abrir, e notas na abertura do aplicativo e quando o modo, o banco ou a releitura mudam. Guarda as últimas 1000 linhas e **no máximo 7 dias** (o que vier primeiro; cerca de 170 KB, nunca mais de 300 KB) em `leituras.log`, na pasta de dados, e retoma depois de reabrir o aplicativo.
 - **Registros com no máximo 7 dias:** o `leituras.log` e o `consulta-estoque.log` (inclusive o arquivo rotacionado `.1`) apagam as linhas com mais de 7 dias ao abrir o aplicativo e a cada 6 horas, para nunca ocuparem o espaço do disco do usuário; o tamanho também continua limitado (2 MB por arquivo no log do aplicativo, 1000 linhas no registro de leituras). Sete dias cobrem uma semana inteira de uso e um feriado prolongado em que o quiosque fica sem ninguém, e o problema costuma ser notado dentro desse prazo.
-- **Copiar o diagnóstico** (livre): copia um texto único com a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver, e confirmação): copia o mesmo texto e abre, no navegador, a página de novo comentário do projeto; basta colar (Ctrl+V), conferir e enviar. Nada é enviado automaticamente.
+- **Copiar o diagnóstico** (livre): copia um texto único com a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver, e confirmação): copia o mesmo texto e abre, no navegador, a página de novo relato (issue) do projeto; basta colar (Ctrl+V), conferir e enviar. Nada é enviado automaticamente.
 - **Privacidade do diagnóstico:** nenhuma senha (a do Firebird e a do administrador nunca entram) e nada que identifique a pessoa (a pasta de dados e o nome do usuário do Windows em caminhos são ocultados). O endereço do servidor e o caminho do banco aparecem, e a tela avisa antes de enviar.
 - **Instaladores antigos:** os instaladores baixados para atualizar o aplicativo (`%TEMP%\ConsultaEstoque-atualizacao`) e para instalar ou trocar o Firebird (`%TEMP%\ConsultaEstoque-firebird`) não eram apagados e ocupavam dezenas de megabytes a cada uso. Agora, os de mais de 7 dias são apagados 5 minutos depois de abrir o aplicativo e a cada 24 horas (só arquivos de instalador e downloads incompletos, nunca outros arquivos nem subpastas; uma nova atualização baixa o arquivo novamente quando necessário).
-- 155 testes (29 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de comentário e integração com o motor); tela validada no Electron 44 e 22.
+- **Erros repetidos em uma linha:** o mesmo erro em sequência (servidor fora do ar, repetido a cada 30 segundos a 10 minutos) vira uma linha só, com `(×N, última …)`, para não expulsar as leituras dos produtos do registro de 1000 linhas.
+- **Enviar ao GitHub pede a senha na própria aba:** a aba Diagnóstico é livre e não tem campo de senha; com senha definida e a sessão bloqueada, o aplicativo abre a janela da senha antes da confirmação (o processo principal continua conferindo a senha).
+- **Privacidade completa:** o nome do usuário do Windows é ocultado em todo o texto do diagnóstico (banco, situação, último erro e leituras), não só no log; senha curta é mascarada apenas como palavra inteira, para não transformar pedaços de códigos e datas em `***`.
+- **Gravação mais segura:** as leituras pendentes são gravadas antes de `app.exit()` (reinício, atualização, autoexclusão) e no fim da sessão do Windows; gravação que falha (disco cheio) mantém a pendência e tenta novamente; arquivos temporários de poda ou gravação interrompidas são apagados; só a instância principal poda os registros (a segunda cópia do aplicativo sai logo e não mexe neles).
+- **Troca automática do banco gera nota** no registro de leituras, com o banco anterior e o novo. A contagem de cadastros repetidos (`rep=`, `repBarras=`) é calculada uma vez por carga da lista, sem percorrer a lista a cada produto aberto. O botão da aba Diagnóstico passou a se chamar **Recarregar as leituras** (não se confunde com Atualizar/F5).
+- Textos revisados: linguagem formal e a página aberta no GitHub descrita como **novo relato (issue)**; `encontrados=` no lugar de `achados=`.
+- 162 testes (36 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de novo relato, integração com o motor, retenção, limpeza de instaladores, erros agrupados e falhas de gravação); tela validada no Electron 44 e 22.
 
 ### 1.9.1 — 2026-12-16
 
 **Estoque desatualizado: valores antigos na tela.**
 
-- **Ao abrir o aplicativo**, o **Instantâneo** (e a Leitura direta) agora lê o banco logo em seguida, em vez de manter na tela o estoque salvo por até 3 horas (que aparecia como "Estoque salvo em dia"). Só não lê de novo ao abrir: a **cópia do banco (gbak)** salva ainda no prazo e qualquer estoque salvo há menos de 1 minuto (reinícios seguidos).
+- **Ao abrir o aplicativo**, o **Instantâneo** (e a Leitura direta) agora lê o banco logo em seguida, em vez de manter na tela o estoque salvo por até 3 horas (que aparecia como "Estoque salvo em dia"). Só não lê novamente ao abrir: a **cópia do banco (gbak)** salva ainda no prazo e qualquer estoque salvo há menos de 1 minuto (reinícios seguidos).
 - **Cartão de preço ao vivo no Instantâneo:** ao abrir um produto, o estoque e o preço do instante são relidos do banco (uma consulta pequena, somente leitura; selo *Ao vivo*) e a lista passa a mostrar o valor novo. Vale a opção *Ao abrir um produto, reler estoque e preço ao vivo* (ligada por padrão). Servidor fora do ar: o cartão mostra o valor da última leitura, sem mensagem técnica, e não insiste por 1 minuto. A **Cópia do banco** continua sem tocar no servidor fora das cópias.
 - **Código repetido na tabela:** a releitura de um produto só aplica a linha do mesmo produto (mesma descrição); na dúvida, mantém o valor da última leitura (antes podia aplicar a linha de outro produto).
 - 96 testes (7 novos); sem mudança nas telas.
@@ -121,7 +127,7 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 - **"Apagar esta versão portátil" funciona de verdade:** a remoção era feita por um comando PowerShell oculto, que o antivírus do Windows costuma barrar quando vem de um programa sem assinatura — o aplicativo fechava e nada era apagado. Agora um ajudante próprio (o mesmo mecanismo do vigia) espera o aplicativo, o vigia e o lançador do portátil fecharem, apaga o `.exe` e os dados (tentando por até 2 minutos se algo estiver preso) e limpa a pasta temporária onde o portátil abriu. O aplicativo só fecha depois de ver o ajudante de pé; se ele não iniciar, avisa e não fecha.
 - Com o `.exe` guardado na raiz de uma unidade (ex.: `D:\`, pendrive), a pasta `ConsultaEstoque-dados` também é apagada (antes ficava para trás).
 - **Release com `SHA256SUMS.txt`:** as "impressões digitais" dos arquivos, para conferir se o download chegou inteiro (o erro "Installer integrity check has failed" é arquivo estragado no download).
-- **Projeto totalmente autônomo e neutro:** nenhum nome de sistema, fabricante, marca ou outro projeto, nem no código. A busca automática do banco ficou genérica: as pastas compartilhadas vêm da lista que o próprio servidor mostra, o caminho no servidor sai da estrutura de pastas deste computador (e das pistas em outras unidades), e o `.ini` do sistema é lido nas pastas de programa achadas na varredura do disco. O Firebird embutido na pasta de algum programa também é achado sem nome fixo. Créditos do autor explícitos no README.
+- **Projeto totalmente autônomo e neutro:** nenhum nome de sistema, fabricante, marca ou outro projeto, nem no código. A busca automática do banco ficou genérica: as pastas compartilhadas vêm da lista que o próprio servidor mostra, o caminho no servidor sai da estrutura de pastas deste computador (e das pistas em outras unidades), e o `.ini` do sistema é lido nas pastas de programa encontradas na varredura do disco. O Firebird embutido na pasta de algum programa também é encontrado sem nome fixo. Créditos do autor explícitos no README.
 - 77 testes.
 
 ### 1.6.0 — 2026-11-11
@@ -156,7 +162,7 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 
 - **Abre mais rápido:** cópia salva ainda no prazo não é refeita a cada abertura; o estoque salvo é lido sem travar; gbak procurado pelo registro do Windows (a consulta WMI levava segundos); a primeira atualização espera a tela abrir.
 - **Vigia reabre em 1 a 2 s** (antes ~14 s), sem abrir duas vezes.
-- **Uma instância só:** a segunda abertura sai na hora e traz a janela aberta para a frente.
+- **Uma instância só:** a segunda abertura sai imediatamente e traz a janela aberta para a frente.
 - **Barra de tarefas:** a janela já nasce oculta da barra (não aparece e some depois).
 - **Andamento da cópia:** barra com etapa, porcentagem e quanto falta (pela última cópia).
 - **Configuração inicial:** nome da loja e senha do administrador, os dois opcionais; sem senha, tudo fica livre; criar e remover a senha depois.
@@ -167,22 +173,22 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 **Busca com coringa e preço, foco garantido, varredura completa do banco e Firebird automático.**
 
 - **Foco na busca:** abre com o foco no campo; perdido na tela principal, volta 30 s depois da última ação (e é conferido a cada 30 s).
-- **Coringa `*`:** `RAÇÃO*10KG` acha as partes na ordem, no mesmo campo (opção em *Consulta*, ligada).
+- **Coringa `*`:** `RAÇÃO*10KG` encontra as partes na ordem, no mesmo campo (opção em *Consulta*, ligada).
 - **Preço na busca:** `RAÇÃO >50` = R$ 50 ou mais; `RAÇÃO <50` = R$ 50 ou menos; `>=`, `<=`, centavos e os dois juntos (opção em *Consulta*, ligada).
 - **Ocultar da barra de tarefas** ligado por padrão (também em quem já usava, uma vez só).
 - **Meta da busca automática:** pergunta na primeira abertura se o banco fica na rede ou neste computador; a busca começa por lá e varre tudo (disco local mais a fundo, pastas compartilhadas de todos os servidores via "net view", rede inteira).
-- **Sem `SMALL.FDB` em lugar nenhum:** avisa que varreu tudo e oferece os outros `.FDB` achados; cada um é aberto (só leitura) e o administrador escolhe o certo.
-- **Firebird neste computador:** quando falta, pergunta se quer instalar; baixa o Firebird 3.0.13 oficial, confere o SHA-256 e instala sozinho como serviço (com a permissão do Windows).
+- **Sem `SMALL.FDB` em lugar nenhum:** avisa que varreu tudo e oferece os outros `.FDB` encontrados; cada um é aberto (só leitura) e o administrador escolhe o certo.
+- **Firebird neste computador:** quando falta, pergunta se quer instalar; baixa o Firebird 3.0.13 oficial, confere o SHA-256 e instala automaticamente como serviço (com a permissão do Windows).
 - 61 testes; tela validada no Electron 44 e 22.
 
 ### 1.2.0 — 2026-11-10
 
 **SMALL.FDB procurado nas pastas compartilhadas da rede.**
 
-- O `SMALL.FDB` agora é procurado nas pastas compartilhadas (atalhos do sistema, unidades de rede, pastas do servidor...) e o servidor achado é usado.
+- O `SMALL.FDB` agora é procurado nas pastas compartilhadas (atalhos do sistema, unidades de rede, pastas do servidor...) e o servidor encontrado é usado.
 - O arquivo nunca é aberto pela pasta: o banco é lido pelo Firebird do servidor, no caminho do disco dele.
 - Com só o servidor informado, as pastas compartilhadas dele são procuradas antes dos caminhos típicos.
-- Pasta de rede com prazo e servidor desligado pulado na hora: nada trava.
+- Pasta de rede com prazo e servidor desligado pulado imediatamente: nada trava.
 - 51 testes.
 
 ### 1.1.0 — 2026-11-10
@@ -198,7 +204,7 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 - **Aba Windows:** abrir junto com o Windows (padrão ligado), persistência, sempre acima, manter em primeiro plano, impedir descanso, ocultar da barra de tarefas, esconder o cursor parado, reinício diário, monitor, aceleração gráfica.
 - **Modo manutenção** para o administrador sair da tela cheia temporariamente.
 - **Limpeza automática:** busca e cartão somem 1 minuto após a última tecla/leitura.
-- **Abertura segura:** se o aplicativo cair ao abrir por causa da placa de vídeo, a próxima abertura (feita sozinha pelo vigia) vem sem aceleração gráfica.
+- **Abertura segura:** se o aplicativo cair ao abrir por causa da placa de vídeo, a próxima abertura (feita automaticamente pelo vigia) vem sem aceleração gráfica.
 - **Cópia a cada 3 horas** por padrão (antes 10 min).
 - **Caminho do SMALL.FDB procurado no servidor informado:** servidor sem caminho, troca de servidor ou caminho que parou de funcionar.
 - **Release no GitHub** com instalador e versão portátil a cada tag `v*`.
@@ -211,7 +217,7 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 - Consulta de preço e estoque em janela própria (Electron), feita para o leitor de código de barras USB/Bluetooth: campo sempre em foco, cada leitura substitui a anterior, cartão de preço grande, som de achou/não achou, TAB do leitor como Enter, fechamento automático do cartão.
 - Descoberta automática do banco **pela rede primeiro** (atalhos e `.ini` do sistema de gestão, unidades de rede, compartilhamento do servidor, nome `SERVIDOR`, varredura da rede) e o Firebird local só por último; só `SMALL.FDB`.
 - Modo **cópia** (padrão; gbak ou leitura instantânea, automático) e modo **leitura direta** (lista a cada 60 s e item relido ao vivo).
-- Estoque salvo em disco: abre na hora e funciona com o servidor fora do ar.
+- Estoque salvo em disco: abre imediatamente e funciona com o servidor fora do ar.
 - Somente leitura com duas travas (comando e transação).
 - Versões: moderna (Windows 10/11, 64 bits, Electron 44.9.3) e legado (Windows 7 a 11, 64 e 32 bits, Electron 22.3.27); instalador e portátil.
 - 38 testes automáticos; tela validada com Playwright no Electron 44 e no 22.
@@ -226,7 +232,7 @@ Processo principal (janela, instância única, pasta de dados, IPC).
 
 Limpeza de instaladores: 5 minutos depois de abrir e a cada 24 horas (fora do modo demonstração), apaga de `%TEMP%\ConsultaEstoque-atualizacao` e `%TEMP%\ConsultaEstoque-firebird` os instaladores com mais de 7 dias (`src/limpeza.js`) e registra no log a quantidade e os megabytes liberados.
 
-Log de leitura e diagnóstico: cria `leituras` (`src/leituras.js`, `leituras.log` na pasta de dados; gravação encerrada em `before-quit`) e a passa ao motor. `app:leituras` e `app:copiar-diagnostico` (livres: texto sem senhas e sem a pasta de dados, copiado com `clipboard`); `app:enviar-diagnostico` com `exigirAdmin` (copia o texto e abre a página de novo comentário do projeto com `shell.openExternal`; o quiosque deixa de ficar sempre na frente enquanto o navegador está aberto e volta quando a janela é ativada ou em 15 minutos; modo demonstração: só copia, sem abrir o navegador).
+Log de leitura e diagnóstico: cria `leituras` (`src/leituras.js`, `leituras.log` na pasta de dados; gravação encerrada em `before-quit`) e a passa ao motor. `app:leituras` e `app:copiar-diagnostico` (livres: texto sem senhas e sem a pasta de dados, copiado com `clipboard`); `app:enviar-diagnostico` com `exigirAdmin` (copia o texto e abre a página de novo relato (issue) do projeto com `shell.openExternal`; o quiosque deixa de ficar sempre na frente enquanto o navegador está aberto e volta quando a janela é ativada ou em 15 minutos; modo demonstração: só copia, sem abrir o navegador).
 
 ### 1.6.0 — 2026-11-17
 
@@ -258,7 +264,7 @@ Mensagens em linguagem formal ("Aguarde N s para tentar novamente", "o vigia é 
 
 ### 1.3.0 — 2026-11-10
 
-**Abertura e instância única.** Segunda abertura sai na hora (`app.exit`), PID gravado antes do `ready`, aviso `reiniciando` para o vigia no reinício pelo próprio aplicativo, `skipTaskbar` já na criação da janela; `admin:remover-senha` e `app:configuracao-inicial` (livre só antes da primeira configuração); `configInicial` nunca muda pela tela.
+**Abertura e instância única.** Segunda abertura sai imediatamente (`app.exit`), PID gravado antes do `ready`, aviso `reiniciando` para o vigia no reinício pelo próprio aplicativo, `skipTaskbar` já na criação da janela; `admin:remover-senha` e `app:configuracao-inicial` (livre só antes da primeira configuração); `configInicial` nunca muda pela tela.
 
 ### 1.2.0 — 2026-11-10
 
@@ -266,7 +272,7 @@ Mensagens em linguagem formal ("Aguarde N s para tentar novamente", "o vigia é 
 
 ### 1.1.0 — 2026-11-10
 
-**Quiosque, administrador e Windows.** Janela em quiosque (tela cheia que não sai; fechar, minimizar, F11, Alt+F4, Ctrl+W e Ctrl+R desfeitos ou ignorados), senha do administrador no processo principal (todas as ações sensíveis conferidas aqui, não só na tela), Ctrl+Shift+Q, modo manutenção, vigia de persistência, iniciar com o Windows, sempre acima, manter em foco, impedir descanso, ocultar da barra de tarefas, reinício diário, monitor; desligar o Windows nunca é bloqueado; `CONSULTA_SEM_QUIOSQUE=1` para desenvolvimento e testes. **Abertura segura:** se a abertura anterior caiu antes de mostrar a tela (placa de vídeo/driver: "GPU process isn't usable"), a próxima abre sem aceleração gráfica sozinha; quedas do processo de vídeo vão para o log.
+**Quiosque, administrador e Windows.** Janela em quiosque (tela cheia que não sai; fechar, minimizar, F11, Alt+F4, Ctrl+W e Ctrl+R desfeitos ou ignorados), senha do administrador no processo principal (todas as ações sensíveis conferidas aqui, não só na tela), Ctrl+Shift+Q, modo manutenção, vigia de persistência, iniciar com o Windows, sempre acima, manter em foco, impedir descanso, ocultar da barra de tarefas, reinício diário, monitor; desligar o Windows nunca é bloqueado; `CONSULTA_SEM_QUIOSQUE=1` para desenvolvimento e testes. **Abertura segura:** se a abertura anterior caiu antes de mostrar a tela (placa de vídeo/driver: "GPU process isn't usable"), a próxima abre automaticamente sem aceleração gráfica; quedas do processo de vídeo vão para o log.
 
 ### 1.0.0 — 2026-11-09
 
@@ -328,7 +334,7 @@ Aba **Diagnóstico**: área **Leituras recentes** (`#leituras`, altura limitada 
 
 ### 1.9.0 (`app.js`), 1.7.0 (`index.html`) e 1.6.0 (`estilo.css`) — 2026-11-17
 
-Aba pública **Atualizações** (sem o botão Salvar): situação, **Verificar agora**, frequência (salva na hora, sem a senha) e **Baixar e instalar** (senha, depois a escolha entre **Silenciosa** e **Com todos os detalhes**; barra de andamento do download). `perguntar` aceita `selecionado` (item já marcado). Versão nova: marca discreta `#versaoNova` ao lado da versão — nenhuma janela na tela principal.
+Aba pública **Atualizações** (sem o botão Salvar): situação, **Verificar agora**, frequência (salva imediatamente, sem a senha) e **Baixar e instalar** (senha, depois a escolha entre **Silenciosa** e **Com todos os detalhes**; barra de andamento do download). `perguntar` aceita `selecionado` (item já marcado). Versão nova: marca discreta `#versaoNova` ao lado da versão — nenhuma janela na tela principal.
 
 ### 1.8.0 (`app.js`) e 1.6.0 (`index.html`) — 2026-11-16
 
@@ -430,7 +436,7 @@ Log e avisos chamam o modo padrão de "leitura instantânea" (o nome da tela é 
 
 ### 1.2.0 — 2026-11-10
 
-**Busca, meta e outros .FDB.** Coringa e preço vindos do config na busca e na exportação; `status.buscaSemSmall`; `outrosFdb()` testa os outros `.FDB` e `usarBanco()` adota o escolhido (confere antes que abre e tem a tabela de produtos; vira escolha do usuário); `firebirdLocal()` e `redetectarFirebird()`; meta trocada procura de novo; busca de fundo de banco fora da meta no máximo a cada 30 min.
+**Busca, meta e outros .FDB.** Coringa e preço vindos do config na busca e na exportação; `status.buscaSemSmall`; `outrosFdb()` testa os outros `.FDB` e `usarBanco()` adota o escolhido (confere antes que abre e tem a tabela de produtos; vira escolha do usuário); `firebirdLocal()` e `redetectarFirebird()`; meta trocada procura novamente; busca de fundo de banco fora da meta no máximo a cada 30 min.
 
 ### 1.1.0 — 2026-11-10
 
@@ -514,7 +520,7 @@ Descoberta automática do banco.
 
 ### 1.5.0 — 2026-11-12
 
-**Busca genérica, sem nenhum nome de pasta de fabricante.** Saem as pastas de instalação típicas (locais, de compartilhamento e no servidor) e a pasta de outro projeto da lista de ignoradas. No lugar: pastas compartilhadas listadas pelo servidor (`net view`, também na leitura do `.ini` e em `caminhoNoServidor`, só com a porta 445 aberta); `paisDoNome` + `caminhosDoCompartilhamento(unc, qualquerFdb, estrutura)` — a pasta com o nome do compartilhamento na estrutura deste computador dá o caminho no servidor; `caminhosConhecidos` testa o configurado e as pistas também nas outras unidades (C: a H:) mais `\SMALL.FDB`, `\Dados` e `\Banco`; `.ini` lido nas pastas de programa achadas no disco (com `.ini`/`.cfg` e um `.exe`/`.fdb`); atalhos `.lnk` aceitos por apontarem para a rede (sem filtro de nome); preferência entre `SMALL.FDB` locais só pela data. `lerConfiguracoesSmall` → `lerConfiguracoesSistema`. Nome de produto de VPN trocado por "VPN".
+**Busca genérica, sem nenhum nome de pasta de fabricante.** Saem as pastas de instalação típicas (locais, de compartilhamento e no servidor) e a pasta de outro projeto da lista de ignoradas. No lugar: pastas compartilhadas listadas pelo servidor (`net view`, também na leitura do `.ini` e em `caminhoNoServidor`, só com a porta 445 aberta); `paisDoNome` + `caminhosDoCompartilhamento(unc, qualquerFdb, estrutura)` — a pasta com o nome do compartilhamento na estrutura deste computador dá o caminho no servidor; `caminhosConhecidos` testa o configurado e as pistas também nas outras unidades (C: a H:) mais `\SMALL.FDB`, `\Dados` e `\Banco`; `.ini` lido nas pastas de programa encontradas no disco (com `.ini`/`.cfg` e um `.exe`/`.fdb`); atalhos `.lnk` aceitos por apontarem para a rede (sem filtro de nome); preferência entre `SMALL.FDB` locais só pela data. `lerConfiguracoesSmall` → `lerConfiguracoesSistema`. Nome de produto de VPN trocado por "VPN".
 
 ### 1.4.0 — 2026-11-11
 
@@ -526,7 +532,7 @@ Descoberta automática do banco.
 
 ### 1.2.0 — 2026-11-10
 
-**SMALL.FDB nas pastas compartilhadas.** `buscarFdbNaRede` lista as pastas compartilhadas (UNC) atrás do `SMALL.FDB` — só a lista, nunca o arquivo —, com prazo por pasta (4 s), tempo total (20 s), limite de profundidade e de pastas, e só em servidor com a porta 445 aberta. `caminhosDoCompartilhamento` converte o UNC achado nos caminhos prováveis do disco do servidor (`\\SRV\C$\...` dá o exato), testados pelo Firebird dele. Nova etapa 1b em `localizar` e busca nas pastas do servidor em `caminhoNoServidor`. Compartilhamento desta máquina não vira servidor.
+**SMALL.FDB nas pastas compartilhadas.** `buscarFdbNaRede` lista as pastas compartilhadas (UNC) atrás do `SMALL.FDB` — só a lista, nunca o arquivo —, com prazo por pasta (4 s), tempo total (20 s), limite de profundidade e de pastas, e só em servidor com a porta 445 aberta. `caminhosDoCompartilhamento` converte o UNC encontrado nos caminhos prováveis do disco do servidor (`\\SRV\C$\...` dá o exato), testados pelo Firebird dele. Nova etapa 1b em `localizar` e busca nas pastas do servidor em `caminhoNoServidor`. Compartilhamento desta máquina não vira servidor.
 
 ### 1.1.0 — 2026-11-10
 
@@ -596,7 +602,7 @@ Cópia por gbak.
 
 ### 1.3.0 — 2026-11-12
 
-**gbak embutido achado sem nome fixo:** `_gbakEmbutido` procura uma pasta `Firebird` dentro das pastas de programas (`Program Files\*` e `Program Files\*\*`, até 300 × 40 pastas e 5 s), no lugar do caminho típico de um fabricante.
+**gbak embutido encontrado sem nome fixo:** `_gbakEmbutido` procura uma pasta `Firebird` dentro das pastas de programas (`Program Files\*` e `Program Files\*\*`, até 300 × 40 pastas e 5 s), no lugar do caminho típico de um fabricante.
 
 ### 1.2.0 — 2026-11-11
 
@@ -608,7 +614,7 @@ Cópia por gbak.
 
 ### 1.0.0 — 2026-11-09
 
-**Primeira versão.** `gbak -b -g` + `gbak -c -mode read_only`, senha por variável de ambiente, prioridade abaixo do normal, troca atômica com manifesto, limpeza só de arquivos próprios, prazo e cancelamento, gbak localizado sozinho (serviço do Firebird em execução primeiro).
+**Primeira versão.** `gbak -b -g` + `gbak -c -mode read_only`, senha por variável de ambiente, prioridade abaixo do normal, troca atômica com manifesto, limpeza só de arquivos próprios, prazo e cancelamento, gbak localizado automaticamente (serviço do Firebird em execução primeiro).
 
 ---
 
@@ -700,11 +706,11 @@ Log de leitura compacto (uma linha por produto aberto e por carga da lista).
 
 ## `src/diagnostico.js`
 
-Texto do diagnóstico de leitura e página de novo comentário do projeto.
+Texto do diagnóstico de leitura e página de novo relato (issue) do projeto.
 
 ### 1.0.0 — 2026-12-17
 
-**Primeira versão.** `montarDiagnostico`: aplicativo, modo e banco, estoque em memória, colunas lidas, últimas 40 leituras e as últimas 25 linhas úteis do log, sem senhas (a do Firebird e a do administrador nunca são lidas; trechos `fbPass`/`senhaAdmin`/`senha` e as senhas conhecidas são trocados por `***`) e sem a pasta de dados nem o nome do usuário do Windows. `montarIssue`: endereço da página de novo comentário do projeto com um modelo curto (menos de 2 mil caracteres; o diagnóstico completo vai para a área de transferência). Funções puras.
+**Primeira versão.** `montarDiagnostico`: aplicativo, modo e banco, estoque em memória, colunas lidas, últimas 40 leituras e as últimas 25 linhas úteis do log, sem senhas (a do Firebird e a do administrador nunca são lidas; trechos `fbPass`/`senhaAdmin`/`senha` e as senhas conhecidas são trocados por `***`) e sem a pasta de dados nem o nome do usuário do Windows. `montarIssue`: endereço da página de novo relato (issue) do projeto com um modelo curto (menos de 2 mil caracteres; o diagnóstico completo vai para a área de transferência). Funções puras.
 
 ---
 
@@ -787,7 +793,7 @@ Diagnóstico de preço desatualizado, somente leitura: usa a conexão blindada d
 ### 1.2.0 — 2026-12-16
 
 **Busca automática do banco, padrões do Firebird e comparação com o banco do aplicativo.**
-- **Enter no caminho do banco** procura o banco sozinho, com o mesmo método do aplicativo: primeiro na rede, depois neste computador (disco, pastas compartilhadas e rede, com prazos). Cada candidato é aberto só para leitura; o relatório lista os bancos testados.
+- **Enter no caminho do banco** procura o banco automaticamente, com o mesmo método do aplicativo: primeiro na rede, depois neste computador (disco, pastas compartilhadas e rede, com prazos). Cada candidato é aberto só para leitura; o relatório lista os bancos testados.
 - **Porta, administrador e senha** em branco usam os padrões do Firebird (3050, `SYSDBA` e `masterkey`). O `.bat` passa as respostas por variáveis (`DP_CAMINHO`, `DP_PORTA`, `DP_USUARIO`, `DP_SENHA`, `DP_PRODUTO`, `DP_PRECO`, `DP_PRECO_ANTIGO`, `DP_CONFIG`), sem problemas com aspas e sem a senha na linha de comando.
 - **Banco do aplicativo:** o `config.json` é procurado na pasta de dados de todos os usuários do Windows e na pasta `ConsultaEstoque-dados` da versão portátil. Se o endereço do banco configurado for outro, o mesmo produto é lido também nele (com o acesso do próprio aplicativo) e o relatório compara os dois preços. Sem o `config.json`, o relatório não mostra mais o modo padrão como se fosse o do aplicativo.
 - **Preço que o aplicativo mostra** (`--preco-antigo`, opcional): o relatório diz em que coluna ou cadastro esse valor existe, ou que ele não existe no banco lido.

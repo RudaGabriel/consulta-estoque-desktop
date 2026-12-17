@@ -1,7 +1,7 @@
 "use strict";
 /**
  * registro.js
- * @version 1.0.0
+ * @version 1.1.0
  * @author Ruda Gabriel
  * @description Log do aplicativo (consulta-estoque.log, na pasta de dados), com
  *              rotação automática em 2 MB, retenção de no máximo 7 dias (linhas mais
@@ -47,13 +47,14 @@ function instanteDaLinha(linha) {
  * Apaga de `arquivo` as linhas mais antigas que `dias` (padrão 7). Linha sem data (continuação)
  * acompanha a anterior; linhas vazias ou só com caracteres nulos (queda de energia) são
  * descartadas. Arquivo que ficaria vazio é apagado. Não mexe no arquivo se outro processo
- * (o vigia) gravou nele durante a poda: tenta de novo na próxima conferência.
+ * (o vigia) gravou nele durante a poda: tenta novamente na próxima conferência.
  * opcoes: { dias, agora (ms), depoisDeLer() (testes) }. Devolve { removidas, apagado }. Nunca lança erro.
  */
 function podarPorIdade(arquivo, opcoes) {
     const o = opcoes || {};
     const vazio = { removidas: 0, apagado: false };
     try {
+        try { fs.unlinkSync(arquivo + ".podando"); } catch (_) {}      // sobra de uma poda interrompida (queda de energia)
         const dias = o.dias > 0 ? o.dias : RETENCAO_DIAS;
         const corte = (o.agora != null ? Number(o.agora) : Date.now()) - dias * DIA_MS;
         const antes = fs.statSync(arquivo);
@@ -77,11 +78,15 @@ function podarPorIdade(arquivo, opcoes) {
             return { removidas, apagado: true };
         }
         const tmp = arquivo + ".podando";
-        fs.writeFileSync(tmp, manter.join("\r\n") + "\r\n", "utf8");
-        if (!igual()) { try { fs.unlinkSync(tmp); } catch (_) {} return vazio; }
-        try { fs.renameSync(tmp, arquivo); }
-        catch (_) { try { fs.unlinkSync(tmp); } catch (__) {} return vazio; }
-        return { removidas, apagado: false };
+        try {
+            fs.writeFileSync(tmp, manter.join("\r\n") + "\r\n", "utf8");
+            if (!igual()) return vazio;
+            fs.renameSync(tmp, arquivo);
+            return { removidas, apagado: false };
+        } finally {
+            // Qualquer falha (disco cheio, log rotacionado ou apagado durante a poda) não deixa o temporário.
+            try { fs.unlinkSync(tmp); } catch (_) {}
+        }
     } catch (_) { return vazio; }
 }
 
@@ -100,9 +105,11 @@ function criarRegistro(pasta, opcoes) {
         podarPorIdade(arquivo, op);
         podarPorIdade(arquivo + ".1", op);
     };
-    podar();
+    // Só a instância principal poda (a segunda cópia do aplicativo sai logo e nunca mexe nos arquivos).
+    const podaAtiva = o.podar !== false;
+    if (podaAtiva) podar();
     const intervalo = o.podarACadaMs != null ? Number(o.podarACadaMs) : PODAR_A_CADA_MS;
-    if (arquivo && intervalo > 0) {
+    if (podaAtiva && arquivo && intervalo > 0) {
         const t = setInterval(podar, intervalo);
         if (t.unref) t.unref();
     }

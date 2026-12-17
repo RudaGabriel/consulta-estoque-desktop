@@ -13,7 +13,7 @@ const Atualizacoes = require("../src/atualizacoes.js");
 const Leituras = require("../src/leituras.js");
 const Diagnostico = require("../src/diagnostico.js");
 const { criarMotor } = require("../src/motor.js");
-const { criarFbFalso, bancoExemplo } = require("./fb-falso.js");
+const { criarFbFalso, bancoExemplo, COLS } = require("./fb-falso.js");
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "ced-leit-"));
 const esperar = (cond, ms) => new Promise((res, rej) => {
@@ -30,9 +30,9 @@ test("formatarLinha: produto aberto ao vivo, da lista (com idade e motivo), carg
         '17/12/2026 10:32:05 item cod=10754 "PRODUTO EXEMPLO 15KG" R$155,00 qtd=6 via=vivo ms=38');
     // Rastro completo: o que foi lido, o que a lista tinha, a carga da lista, o que mudou, repetidos, datas e o texto lido.
     assert.strictEqual(f({ tipo: "item", codigo: "10754", barras: "7891234567895", referencia: "R-1", descricao: "PRODUTO EXEMPLO 15KG", preco: 155, precoLista: 133, qtd: 6, qtdLista: 12.5,
-        via: "vivo", lista: 3, modo: "instantaneo", mudou: ["PRECO", "QTD_ATUAL"], rep: 2, repBarras: 3, alterado: "2026-12-16 10:00", ultVenda: "2026-12-16", q: "7891234567895", achados: 1, ms: 38 }),
+        via: "vivo", lista: 3, modo: "instantaneo", mudou: ["PRECO", "QTD_ATUAL"], rep: 2, repBarras: 3, alterado: "2026-12-16 10:00", ultVenda: "2026-12-16", q: "7891234567895", encontrados: 1, ms: 38 }),
         '17/12/2026 10:32:05 item cod=10754 barras=7891234567895 ref=R-1 "PRODUTO EXEMPLO 15KG" R$155,00 (lista R$133,00) qtd=6 (lista 12,5) via=vivo lista=#3 modo=instantaneo ' +
-        'mudou=PRECO,QTD_ATUAL rep=2 repBarras=3 alt=2026-12-16 10:00 venda=2026-12-16 q="7891234567895" achados=1 ms=38');
+        'mudou=PRECO,QTD_ATUAL rep=2 repBarras=3 alt=2026-12-16 10:00 venda=2026-12-16 q="7891234567895" encontrados=1 ms=38');
     assert.strictEqual(f({ tipo: "item", codigo: "10754", descricao: "X", preco: 133, qtd: 1.5, via: "lista", idadeMin: 12.4, motivo: "releitura desligada", ms: 1 }),
         '17/12/2026 10:32:05 item cod=10754 "X" R$133,00 qtd=1,5 via=lista (releitura desligada) idade=12min ms=1');
     assert.match(f({ tipo: "item", codigo: "1", via: "lista", idadeMin: 0.2 }), /idade=<1min/);
@@ -58,7 +58,7 @@ test("formatarLinha: valores ausentes, estranhos e enormes nunca quebram e a lin
     const suja = Leituras.formatarLinha({ tipo: "erro", mensagem: "linha 1\r\nlinha 2\u0000\tfim" }, AGORA);
     assert.ok(!/[\r\n\u0000\t]/.test(suja), "uma linha só, sem caracteres de controle");
     assert.match(Leituras.formatarLinha({ tipo: "item", via: "qualquer" }, AGORA), /via=lista/, "via desconhecida vale como lista");
-    assert.ok(!/"[^"]*"[^"]*"[^"]*"[^"]*"[^"]*"$/.test(Leituras.formatarLinha({ tipo: "item", descricao: 'DIZ "OI"' }, AGORA)), "aspas da descrição não quebram o formato");
+    assert.ok(Leituras.formatarLinha({ tipo: "item", descricao: 'DIZ "OI"' }, AGORA).includes(` "DIZ 'OI'" `), "aspas da descrição viram apóstrofos e não quebram o formato");
 });
 
 // ── criarLeituras ────────────────────────────────────────────────────────────
@@ -111,7 +111,9 @@ test("criarLeituras: a gravação é adiada (no máximo uma por intervalo) e o e
     l.registrar({ tipo: "erro", mensagem: "c" });
     l.encerrar();
     assert.strictEqual(fs.readFileSync(path.join(pasta, "leituras.log"), "utf8").split("\r\n").filter(Boolean).length, 3);
-    await dormir(120); // o temporizador cancelado não regrava
+    fs.unlinkSync(path.join(pasta, "leituras.log"));
+    await dormir(150); // o temporizador cancelado não regrava
+    assert.ok(!fs.existsSync(path.join(pasta, "leituras.log")), "depois do encerramento nada é gravado novamente");
 });
 
 test("criarLeituras: disco indisponível e eventos estranhos nunca derrubam; arquivo estragado é ignorado", () => {
@@ -150,8 +152,8 @@ test("montarDiagnostico: traz as seções, o modo, o banco e as colunas — e nu
         "[17-12-2026] [10:00:01] [INFO] ruído sem importância",
         '[17-12-2026] [10:00:02] [INFO] Configuração salva: {"fbPass":"s3gr3d0!","fbUser":"SYSDBA"}',
         "[17-12-2026] [10:00:03] [ERRO] Falha: senha s3gr3d0! recusada",
-        "[17-12-2026] [10:00:04] [INFO] Consulta Estoque 1.10.0 (instalador x64) iniciado — Electron 44.0.0, Windows_NT 10.0 x64. Dados em C:\\Users\\Maria Silva\\AppData\\Roaming\\Consulta Estoque",
-        "[17-12-2026] [10:00:05] [ERRO] Falha ao abrir C:\\Users\\Maria Silva\\Desktop\\a.fdb"
+        "[17-12-2026] [10:00:04] [INFO] Consulta Estoque 1.10.0 (instalador x64) iniciado — Electron 44.0.0, Windows_NT 10.0 x64. Dados em C:\\Users\\usuario1\\AppData\\Roaming\\Consulta Estoque",
+        "[17-12-2026] [10:00:05] [ERRO] Falha ao abrir C:\\Users\\usuario1\\Desktop\\a.fdb"
     ] });
     const t = Diagnostico.montarDiagnostico(d);
     for (const parte of ["DIAGNÓSTICO DE LEITURA — Consulta Estoque 1.10.0 (instalador x64)", "1. APLICATIVO", "2. MODO E BANCO", "3. ESTOQUE EM MEMÓRIA", "4. COLUNAS LIDAS", "5. LEITURAS RECENTES", "6. LOG"]) assert.ok(t.includes(parte), parte);
@@ -166,7 +168,7 @@ test("montarDiagnostico: traz as seções, o modo, o banco e as colunas — e nu
     assert.ok(!/ruído sem importância/.test(t), "só linhas úteis do log");
     assert.ok(!t.includes("s3gr3d0!") && !t.includes("hash-da-senha"), "nenhuma senha");
     assert.match(t, /"fbPass":"\*\*\*"/);
-    assert.ok(!/AppData|ConsultaEstoque-dados|pastaDados|Maria|Silva/i.test(t), "sem a pasta de dados nem o nome do usuário do Windows");
+    assert.ok(!/AppData|ConsultaEstoque-dados|pastaDados|usuario1/i.test(t), "sem a pasta de dados nem o nome do usuário do Windows");
     assert.match(t, /iniciado — Electron 44\.0\.0, Windows_NT 10\.0 x64\.\r\n/, "a linha de início do log segue útil, sem a pasta de dados");
     assert.match(t, /Falha ao abrir C:\\Users\\\*\*\*\\Desktop\\a\.fdb/, "caminho de perfil com o nome oculto");
     assert.ok(t.includes("\r\n"));
@@ -198,7 +200,7 @@ test("montarDiagnostico: limita as leituras (40) e o log (25 linhas úteis) para
     assert.ok(t.length < 14000, "texto pequeno: " + t.length);
 });
 
-test("montarIssue: endereço curto da página de novo comentário do projeto, sem dados do diagnóstico", () => {
+test("montarIssue: endereço curto da página de novo relato do projeto, sem dados do diagnóstico", () => {
     const i = Diagnostico.montarIssue({ versao: "1.10.0", variante: "instalador x64" });
     assert.ok(i.url.startsWith("https://github.com/RudaGabriel/consulta-estoque-desktop/issues/new?title="));
     assert.ok(i.url.length < 2000, "cabe no limite de endereço dos navegadores e do Windows: " + i.url.length);
@@ -216,9 +218,13 @@ test("haQuanto e semSegredos", () => {
     assert.strictEqual(Diagnostico.haQuanto(AGORA.getTime() - 20000, AGORA), "agora há pouco");
     assert.strictEqual(Diagnostico.haQuanto(AGORA.getTime() - 5 * 3600000, AGORA), "há 5 h");
     assert.strictEqual(Diagnostico.haQuanto(AGORA.getTime() - 5 * 86400000, AGORA), "há 5 dias");
-    assert.strictEqual(Diagnostico.semSegredos('fbPass: abc senhaAdmin="xyz" ok', []), 'fbPass: "***" senhaAdmin="***" ok'.replace('senhaAdmin="***"', 'senhaAdmin="***"'));
+    assert.strictEqual(Diagnostico.semSegredos('fbPass: abc senhaAdmin="xyz" ok', []), 'fbPass: "***" senhaAdmin="***" ok');
     assert.strictEqual(Diagnostico.semSegredos("a minhasenha b", ["minhasenha"]), "a *** b");
     assert.strictEqual(Diagnostico.semSegredos("ab", ["ab"]), "ab", "segredo curto demais não é trocado (evitaria apagar texto comum)");
+    assert.strictEqual(Diagnostico.semSegredos("cod 1234 e 12345 e a1234", ["1234"]), "cod *** e 12345 e a1234", "segredo curto só como palavra inteira: não estraga códigos e datas");
+    assert.strictEqual(Diagnostico.semSegredos("x 1234567890 y", ["1234567890"]), "x *** y");
+    assert.doesNotThrow(() => Diagnostico.semSegredos("a.b*c", ["a.b*c(+)"]), "caracteres de expressão regular na senha não quebram");
+    assert.strictEqual(Diagnostico.semSegredos("a+b(c) ok", ["a+b(c)"]), "*** ok");
 });
 
 // ── Retenção: no máximo 7 dias em disco ─────────────────────────────────────
@@ -286,7 +292,7 @@ test("leituras: o limite padrão é de 1000 linhas, cerca de 170 KB, e o arquivo
     assert.strictEqual(Leituras.MAX_LINHAS, 1000);
     const pasta = tmp();
     const l = Leituras.criarLeituras(pasta, { agora: () => AGORA, esperaMs: 60000 });
-    for (let i = 0; i < 1500; i++) l.registrar({ tipo: "item", codigo: String(i), barras: "7891234567895", descricao: "PRODUTO EXEMPLO " + i, preco: 12.5, precoLista: 10, qtd: 3, via: "vivo", lista: 7, modo: "instantaneo", mudou: ["PRECO", "QTD_ATUAL"], alterado: "2026-12-16 10:00", q: "7891234567895", achados: 1, ms: 40 });
+    for (let i = 0; i < 1500; i++) l.registrar({ tipo: "item", codigo: String(i), barras: "7891234567895", descricao: "PRODUTO EXEMPLO " + i, preco: 12.5, precoLista: 10, qtd: 3, via: "vivo", lista: 7, modo: "instantaneo", mudou: ["PRECO", "QTD_ATUAL"], alterado: "2026-12-16 10:00", q: "7891234567895", encontrados: 1, ms: 40 });
     assert.strictEqual(l.ultimas().length, 1000);
     l.encerrar();
     const tamanho = fs.statSync(path.join(pasta, "leituras.log")).size;
@@ -394,7 +400,7 @@ test("motor: a carga da lista e o produto aberto ao vivo geram linhas do log de 
     const det = await abrir(motor, "00123");
     assert.strictEqual(det.aoVivo, true);
     const ultima = leituras.ultimas(1)[0];
-    assert.match(ultima, /item cod=00123 barras=\d+ ".+" R\$29,90 \(lista R\$25,90\) qtd=12 via=vivo lista=#1 modo=instantaneo mudou=PRECO q="00123" achados=1 ms=\d+$/);
+    assert.match(ultima, /item cod=00123 barras=\d+ ".+" R\$29,90 \(lista R\$25,90\) qtd=12 via=vivo lista=#1 modo=instantaneo mudou=PRECO q="00123" encontrados=1 ms=\d+$/);
     const r = motor.resumoLeitura();
     assert.strictEqual(r.itemAoVivo, true);
     assert.strictEqual(r.papeis.preco, "PRECO");
@@ -424,7 +430,7 @@ test("motor: releitura desligada, servidor fora do ar e item repetido viram via=
     det = await abrir(m.motor, "00123");
     assert.strictEqual(det.aoVivo, false);
     assert.match(m.leituras.ultimas(1)[0], /via=lista .*\(releitura falhou: .+\)/);
-    // Depois da falha, fica em pausa por 1 minuto: o motivo muda e o servidor não é tentado de novo.
+    // Depois da falha, fica em pausa por 1 minuto: o motivo muda e o servidor não é tentado novamente.
     const tentativas = m.falso.attaches.length;
     det = await abrir(m.motor, "00123");
     assert.match(m.leituras.ultimas(1)[0], /via=lista .*\(releitura em pausa após falha\)/);
@@ -443,7 +449,7 @@ test("motor: código repetido no banco → via=lista com o motivo; sem o log de 
     banco.linhas.push(Object.assign({}, banco.linhas[0], { PRECO: 1 }));
     const det = await abrir(motor, "00123");
     assert.strictEqual(det.aoVivo, false);
-    assert.match(leituras.ultimas(1)[0], /via=lista .*\(item não achado no banco ou com código repetido\)/);
+    assert.match(leituras.ultimas(1)[0], /via=lista .*\(item não encontrado no banco ou com código repetido\)/);
     motor.encerrar();
     // Sem `leituras` na configuração do motor (testes antigos e modo demonstração).
     const pasta = tmp();
@@ -471,11 +477,11 @@ test("motor: o rastro do item traz o texto lido, repetidos, colunas que mudaram 
     assert.match(leituras.ultimas()[0], /nota aplicativo aberto 1\.10\.0 \(instalador x64\): modo=instantaneo banco=10\.0\.0\.5:C:\\SMALL\.FDB releitura=sim intervalo=\d+min$/);
     assert.ok(!/senha|masterkey|fbPass/i.test(todas()), "o log de leitura não tem senhas");
 
-    // Leitura pelo leitor (Enter): o texto lido e a quantidade de achados acompanham a linha do produto.
+    // Leitura pelo leitor (Enter): o texto lido e a quantidade de produtos encontrados acompanham a linha do produto.
     const r = motor.pesquisar({ q: "7891234567895", enter: true });
     assert.ok(r.abrir, "o código de barras abre o produto");
     await motor.item({ i: r.abrir.i, versao: r.abrir.versao, codigo: r.abrir.codigo });
-    assert.match(leituras.ultimas(1)[0], /q="7891234567895" achados=1 ms=\d+$/);
+    assert.match(leituras.ultimas(1)[0], /q="7891234567895" encontrados=1 ms=\d+$/);
     // Abrir outro produto sem passar pelo leitor: sem o texto lido (não herda o da leitura anterior).
     const r2 = motor.pesquisar({ q: "00124" });
     await motor.item({ i: r2.itens[0].i, versao: r2.versao, codigo: r2.itens[0].codigo });
@@ -547,5 +553,128 @@ test("motor: erro de leitura entra no log de leitura e um estoque ainda não car
     await motor.iniciar();
     await esperar(() => leituras.ultimas().some(l => /erro /.test(l)), 8000);
     assert.ok(leituras.resumo().erros >= 1);
+    motor.encerrar();
+});
+
+// ── Correções da revisão: erros repetidos, gravação que falha, poda interrompida, filtros do diagnóstico ──
+test("criarLeituras: erros idênticos em sequência viram uma linha só, com o contador", () => {
+    let t = AGORA.getTime();
+    const l = Leituras.criarLeituras(null, { agora: () => new Date(t) });
+    for (let i = 0; i < 5; i++) { t += 30000; l.registrar({ tipo: "erro", mensagem: "O servidor não respondeu" }); }
+    assert.strictEqual(l.ultimas().length, 1);
+    assert.match(l.ultimas(1)[0], /^17\/12\/2026 10:32:35 erro O servidor não respondeu \(×5, última 17\/12\/2026 10:34:35\)$/);
+    l.registrar({ tipo: "erro", mensagem: "Outro erro" });
+    l.registrar({ tipo: "erro", mensagem: "O servidor não respondeu" });
+    assert.strictEqual(l.ultimas().length, 3, "mensagem diferente começa outra linha, e a repetição não seguida também");
+    assert.strictEqual(l.resumo().erros, 7, "a contagem do resumo conta cada ocorrência");
+    l.registrar({ tipo: "item", codigo: "1" });
+    l.registrar({ tipo: "erro", mensagem: "O servidor não respondeu" });
+    assert.strictEqual(l.ultimas().length, 5, "um produto no meio separa as sequências");
+    // Mensagem enorme: o contador nunca é cortado e a linha continua curta.
+    const g = Leituras.criarLeituras(null, { agora: () => AGORA });
+    for (let i = 0; i < 3; i++) g.registrar({ tipo: "erro", mensagem: "E".repeat(900) });
+    assert.ok(g.ultimas(1)[0].length <= 300 && /\(×3, última .+\)$/.test(g.ultimas(1)[0]), g.ultimas(1)[0]);
+    // A linha agrupada é a que vai para o disco.
+    const pasta = tmp();
+    const d = Leituras.criarLeituras(pasta, { agora: () => AGORA, esperaMs: 100000 });
+    for (let i = 0; i < 4; i++) d.registrar({ tipo: "erro", mensagem: "sem rede" });
+    d.encerrar();
+    const linhas = fs.readFileSync(path.join(pasta, "leituras.log"), "utf8").split("\r\n").filter(Boolean);
+    assert.strictEqual(linhas.length, 1);
+    assert.match(linhas[0], /\(×4, última /);
+});
+
+test("criarLeituras: gravação que falha mantém a pendência, não deixa temporário e a próxima tentativa grava", () => {
+    const pasta = tmp();
+    const l = Leituras.criarLeituras(pasta, { agora: () => AGORA, esperaMs: 100000 });
+    const temporario = path.join(pasta, "leituras.log.tmp");
+    fs.mkdirSync(temporario);                        // o temporário não pode ser criado: a gravação falha
+    l.registrar({ tipo: "erro", mensagem: "a" });
+    assert.doesNotThrow(() => l.gravar());
+    assert.ok(!fs.existsSync(path.join(pasta, "leituras.log")), "a primeira gravação falhou");
+    fs.rmdirSync(temporario);
+    l.gravar();
+    assert.strictEqual(fs.readFileSync(path.join(pasta, "leituras.log"), "utf8").split("\r\n").filter(Boolean).length, 1, "a pendência não foi perdida");
+    assert.ok(!fs.existsSync(temporario));
+    // Sobra de uma gravação interrompida é apagada ao abrir.
+    fs.writeFileSync(temporario, "sobra");
+    Leituras.criarLeituras(pasta, { agora: () => AGORA });
+    assert.ok(!fs.existsSync(temporario));
+    l.encerrar();
+});
+
+test("registro: sobra de poda interrompida some; falha no meio da poda não deixa temporário; a segunda instância não poda", () => {
+    const pasta = tmp();
+    const arq = path.join(pasta, "consulta-estoque.log");
+    const agora = Date.now();
+    const L = (dias, msg) => Registro.carimbo(new Date(agora - dias * DIA)) + " [INFO] " + msg;
+    fs.writeFileSync(arq, L(20, "antiga") + "\r\n" + L(0.1, "recente") + "\r\n");
+    fs.writeFileSync(arq + ".podando", "sobra de uma queda de energia");
+    Registro.podarPorIdade(arq, { agora });
+    assert.ok(!fs.existsSync(arq + ".podando"), "a sobra foi apagada");
+    assert.ok(/recente/.test(fs.readFileSync(arq, "utf8")) && !/antiga/.test(fs.readFileSync(arq, "utf8")));
+    // O log some (rotação, limpeza manual) durante a poda: nada fica para trás e nada lança erro.
+    fs.writeFileSync(arq, L(20, "antiga") + "\r\n" + L(0.1, "recente") + "\r\n");
+    assert.doesNotThrow(() => Registro.podarPorIdade(arq, { agora, depoisDeLer: () => fs.unlinkSync(arq) }));
+    assert.ok(!fs.existsSync(arq + ".podando"), "sem temporário");
+    // Segunda cópia do aplicativo (podar: false): abre sem mexer no arquivo, nem periodicamente.
+    fs.writeFileSync(arq, L(20, "antiga") + "\r\n");
+    Registro.criarRegistro(pasta, { podar: false, podarACadaMs: 10 });
+    assert.ok(/antiga/.test(fs.readFileSync(arq, "utf8")), "a segunda instância não poda");
+});
+
+test("montarDiagnostico: o nome do usuário do Windows também some do banco, da situação, do último erro e das leituras", () => {
+    const perfil = "C:\\Users\\usuario1\\Documentos\\SMALL.FDB";
+    const base = dadosDiagnostico();
+    const t = Diagnostico.montarDiagnostico(dadosDiagnostico({
+        status: Object.assign({}, base.status, { mensagem: "Banco em " + perfil, erro: "Falha ao abrir " + perfil, fonte: { host: "127.0.0.1", caminho: perfil } }),
+        leituras: ["17/12/2026 10:31:00 lista #1 5 itens banco=127.0.0.1:" + perfil, "17/12/2026 10:31:01 erro sem acesso a /home/usuario1/banco.fdb"]
+    }));
+    assert.ok(!/usuario1/.test(t), "nenhum nome de usuário em nenhuma seção");
+    assert.match(t, /Banco: 127\.0\.0\.1:3050 C:\\Users\\\*\*\*\\Documentos\\SMALL\.FDB/);
+    assert.match(t, /Último erro: Falha ao abrir C:\\Users\\\*\*\*\\Documentos\\SMALL\.FDB/);
+    assert.match(t, /banco=127\.0\.0\.1:C:\\Users\\\*\*\*\\Documentos\\SMALL\.FDB/);
+    assert.match(t, /\/home\/\*\*\*\/banco\.fdb/);
+    assert.match(t, /\r\n6\. LOG/, "o texto segue com todas as seções");
+});
+
+test("motor: as datas do cadastro (alterado e última venda) aparecem como alt= e venda= no rastro do item", async () => {
+    const cols = COLS.concat([{ n: "ALTERADO", tp: 35, tam: 8 }, { n: "ULT_VENDA", tp: 35, tam: 8 }]);
+    const banco = bancoExemplo({ cols });
+    banco.linhas[0].ALTERADO = new Date("2026-12-16T10:00:00Z");
+    banco.linhas[0].ULT_VENDA = new Date("2026-12-15T09:30:00Z");
+    const { motor, leituras } = montarMotor({ [CHAVE_BANCO]: banco }, CFG_BANCO);
+    await motor.iniciar();
+    await esperar(() => motor.status().itens === 15);
+    await abrir(motor, "00123");
+    assert.match(leituras.ultimas(1)[0], / alt=2026-12-16 10:00 venda=2026-12-15 /);
+    motor.encerrar();
+});
+
+test("motor: na Leitura direta, a releitura que falha avisa na tela e registra o motivo", async () => {
+    const bancos = { [CHAVE_BANCO]: bancoExemplo() };
+    const m = montarMotor(bancos, Object.assign({ modo: "direto" }, CFG_BANCO));
+    await m.motor.iniciar();
+    await esperar(() => m.motor.status().itens === 15);
+    delete bancos[CHAVE_BANCO];
+    const det = await abrir(m.motor, "00123");
+    assert.strictEqual(det.aoVivo, false);
+    assert.ok(det.avisoAoVivo && /reler este item ao vivo/.test(det.avisoAoVivo), String(det.avisoAoVivo));
+    assert.match(m.leituras.ultimas(1)[0], /via=lista .*\(releitura falhou: .+\)/);
+    m.motor.encerrar();
+});
+
+test("motor: a troca automática do banco gera uma nota com o antes e o depois", async () => {
+    const pasta = tmp();
+    const arquivoConfig = path.join(pasta, "config.json");
+    Config.salvar(arquivoConfig, Config.normalizar({ fbHost: "10.0.0.9", fdbPath: "C:\\ANTIGO\\SMALL.FDB" }));
+    const leituras = Leituras.criarLeituras(null);
+    const motor = criarMotor({
+        pastaDados: pasta, arquivoConfig, log: logMudo, leituras, Firebird: FB.blindar(criarFbFalso({ [CHAVE_BANCO]: bancoExemplo() }), 2),
+        localizarGbak: async () => "", portaAberta: async () => false,
+        localizar: async () => ({ achado: { host: "10.0.0.5", caminho: "C:\\SMALL.FDB" }, falhas: [] })
+    });
+    await motor.iniciar();
+    await esperar(() => leituras.ultimas().some(l => /nota banco trocado automaticamente: 10\.0\.0\.9:C:\\ANTIGO\\SMALL\.FDB → 10\.0\.0\.5:C:\\SMALL\.FDB$/.test(l)), 8000);
     motor.encerrar();
 });

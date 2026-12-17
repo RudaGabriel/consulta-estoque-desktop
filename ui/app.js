@@ -142,7 +142,7 @@
     });
     window.addEventListener("focus", function () { focarBusca(false); });
     // Foco perdido na tela principal (num filtro, num detalhe do cartão...): 30 s
-    // depois da última ação ele volta para a busca — e confere de novo a cada 30 s.
+    // depois da última ação ele volta para a busca — e confere novamente a cada 30 s.
     function agendarFoco() {
         clearTimeout(estado.timerFoco);
         estado.timerFoco = setTimeout(function () {
@@ -414,7 +414,7 @@
         var carregando = !s.erro && s.estado !== "erro";
         v.classList.toggle("carregando", carregando);
         $("vazioTitulo").textContent = carregando ? (s.procurando ? "Procurando o banco de dados..." : "Carregando o estoque...") : "Não foi possível carregar o estoque";
-        $("vazioTexto").textContent = carregando ? "Na primeira vez pode levar alguns instantes. Depois o estoque fica salvo neste computador e aparece na hora." : (s.erro || s.mensagem || "");
+        $("vazioTexto").textContent = carregando ? "Na primeira vez pode levar alguns instantes. Depois o estoque fica salvo neste computador e aparece imediatamente." : (s.erro || s.mensagem || "");
         $("bVazioProcurar").hidden = carregando;
         $("bVazioTentar").hidden = carregando;
         $("bVazioOutros").hidden = carregando || !s.buscaSemSmall;
@@ -1160,7 +1160,7 @@
     /**
      * Atualizar/F5. No Instantâneo e na Cópia do banco, a atualização só sai depois
      * de confirmada (a cópia gbak pesa no servidor do caixa e leva minutos); a
-     * Leitura direta atualiza na hora.
+     * Leitura direta atualiza imediatamente.
      */
     async function atualizarAgora() {
         var s = estado.status || {};
@@ -1289,7 +1289,7 @@
         } finally { $("bProcurar").disabled = false; }
     });
     $("bCancelarCopia").addEventListener("click", function () { api.cancelarCopia(); toast("Cópia cancelada."); });
-    $("bAtualizarDiag").addEventListener("click", async function () { await carregarLeituras(); toast("Leituras atualizadas."); });
+    $("bAtualizarDiag").addEventListener("click", async function () { await carregarLeituras(); toast("Leituras recarregadas."); });
     $("bCopiarDiag").addEventListener("click", async function () {
         try {
             var r = await api.copiarDiagnostico();
@@ -1297,9 +1297,11 @@
         } catch (_) { toast("Não foi possível copiar."); }
     });
     $("bEnviarDiag").addEventListener("click", async function () {
+        // A aba Diagnóstico é pública (não tem campo de senha): a senha é pedida em uma janela, só se houver.
+        if (!(await garantirAdmin("Digite a senha do administrador para enviar o diagnóstico."))) return;
         var ok = await perguntar({
             titulo: "Enviar o diagnóstico ao GitHub",
-            texto: "O aplicativo copia o diagnóstico e abre, no navegador, a página de novo comentário do projeto. O texto traz o endereço do servidor e o caminho do banco, os produtos lidos e o registro recente, mas nenhuma senha. Cole o texto (Ctrl+V), confira e envie. Nada é enviado automaticamente.",
+            texto: "O aplicativo copia o diagnóstico e abre, no navegador, a página de novo relato (issue) do projeto. O texto traz o endereço do servidor e o caminho do banco, os produtos lidos e o registro recente, mas nenhuma senha. Cole o texto (Ctrl+V), confira e envie. Nada é enviado automaticamente.",
             ok: "Copiar e abrir o GitHub", cancelar: "Cancelar"
         });
         if (!ok) return;

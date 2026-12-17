@@ -4,7 +4,7 @@
  * @version 1.10.0
  * @author Ruda Gabriel
  * @description O coração do aplicativo: mantém o estoque em memória e atualizado
- *              conforme o modo escolhido, acha o banco sozinho e responde às
+ *              conforme o modo escolhido, encontra o banco automaticamente e responde às
  *              buscas da tela.
  *
  * Modos:
@@ -20,7 +20,7 @@
  *     ao vivo (estoque e preço do instante). O Instantâneo também relê o item aberto
  *     ao vivo; a Cópia do banco (gbak) nunca toca no servidor fora das cópias.
  * Em todos: o último estoque carregado fica salvo em disco (estoque-cache.json.gz)
- * e aparece na hora ao abrir o aplicativo — inclusive sem rede.
+ * e aparece imediatamente ao abrir o aplicativo — inclusive sem rede.
  *
  * Auto-correção: se o banco configurado falhar (servidor fora do ar, caminho
  * errado, banco sem a tabela de produtos), procura o banco certo na máquina e na
@@ -32,7 +32,8 @@
  *           salvo em disco) viram uma linha com rastro detalhado (via "vivo" ou "lista" e o motivo
  *           de não reler ao vivo, carga da lista usada, colunas que mudaram, cadastros repetidos,
  *           datas do cadastro, texto lido pelo leitor); notas de abertura e de troca de modo ou
- *           banco; resumoLeitura() para o diagnóstico; motivoSemAoVivo.
+ *           banco (inclusive a troca automática); resumoLeitura() para o diagnóstico; motivoSemAoVivo;
+ *           contagem de cadastros repetidos calculada uma vez por carga da lista.
  */
 
 const fs = require("fs");
@@ -64,13 +65,25 @@ function criarMotor(dep) {
     let ultimaLeitura = null;          // texto lido pelo leitor (Enter) que abriu um produto: { q, total, codigo, t }
 
     const chave = v => String(v == null ? "" : v).trim().toUpperCase();
+    // Contagem por valor (código, código de barras) calculada UMA vez por carga da lista e guardada
+    // enquanto ela vale: abrir um produto não percorre a lista inteira (PCs antigos, listas grandes).
+    const contagens = new WeakMap();
     /** Quantas linhas da lista têm o mesmo valor na coluna `k` (0 se não houver coluna ou valor). */
     const contarIguais = (r, k, valor) => {
         const alvo = chave(valor);
         if (!(k >= 0) || !alvo || !r || !Array.isArray(r.linhas) || r.linhas.length > 300000) return 0;
-        let n = 0;
-        for (let j = 0; j < r.linhas.length; j++) if (chave(r.linhas[j][k]) === alvo) n++;
-        return n;
+        let porColuna = contagens.get(r);
+        if (!porColuna) { porColuna = new Map(); contagens.set(r, porColuna); }
+        let mapa = porColuna.get(k);
+        if (!mapa) {
+            mapa = new Map();
+            for (let j = 0; j < r.linhas.length; j++) {
+                const c = chave(r.linhas[j][k]);
+                if (c) mapa.set(c, (mapa.get(c) || 0) + 1);
+            }
+            porColuna.set(k, mapa);
+        }
+        return mapa.get(alvo) || 0;
     };
     /** Nomes das colunas cujo valor difere entre a linha da lista e a lida do banco. */
     const colunasMudadas = (r, a, b) => {
@@ -99,9 +112,11 @@ function criarMotor(dep) {
             };
         } catch (_) { return {}; }
     };
+    /** Servidor e caminho do banco em uma linha de texto ("nenhum" se não houver). */
+    const bancoDe = c => (c.fdbPath ? (c.fbHost || "127.0.0.1") + ":" + c.fdbPath : "nenhum");
     /** Resumo curto da configuração que decide de onde vêm os valores (sem senhas). */
     const resumoConfig = c => "modo=" + (c.modo === "direto" ? "direto" : (c.metodoCopia === "instantaneo" ? "instantaneo" : "copia")) +
-        " banco=" + (c.fdbPath ? (c.fbHost || "127.0.0.1") + ":" + c.fdbPath : "nenhum") + " releitura=" + (c.diretoItemAoVivo ? "sim" : "não");
+        " banco=" + bancoDe(c) + " releitura=" + (c.diretoItemAoVivo ? "sim" : "não");
     const Firebird = d.Firebird !== undefined ? d.Firebird : FB.carregarDriver();
     const localizarBanco = d.localizar || Localizar.localizar;
     const localizarGbak = d.localizarGbak || Copia.localizarGbak;
@@ -133,11 +148,11 @@ function criarMotor(dep) {
     let conexaoViva = null;            // { p: Promise<db> } reaproveitada para o item ao vivo (leitura direta e Instantâneo)
     let conexaoVivaTimer = null;
     let geracao = 0;                   // invalida ciclos antigos quando a configuração muda
-    let semSmall = null;
-    let estimativaDisco;
+    let semSmall = null;               // { quando, outros: [...] } — última busca sem SMALL.FDB em lugar nenhum
+    let estimativaDisco;               // duração da última cópia gbak (copia.json); undefined = não lida
     let versaoServ = { chave: "", v: null };   // versão do Firebird do servidor (por servidor+caminho)
     let versaoLoc = { gbak: "", v: null };     // versão do gbak deste computador
-    let avisouVersao = "";               // duração da última cópia gbak (copia.json); undefined = não lida               // { quando, outros: [...] } — última busca sem SMALL.FDB em lugar nenhum
+    let avisouVersao = "";               // aviso de versão do Firebird já registrado no log (não repete)
 
     // ── Status para a tela ────────────────────────────────────────────────────
     const statusAtual = () => {
@@ -351,8 +366,8 @@ function criarMotor(dep) {
     };
 
     // ── Descoberta automática ─────────────────────────────────────────────────
-    // Busca automática (procura e troca o banco sozinha): desligada com "Não trocar o servidor
-    // sozinho" e com a seleção manual do banco.
+    // Busca automática (procura e troca o banco automaticamente): desligada com "Não trocar o servidor
+    // automaticamente" e com a seleção manual do banco.
     const buscaLiberada = () => !cfg.fbHostFixo && cfg.metaBusca !== "manual";
     /**
      * Servidor conhecido, caminho não: procura o SMALL.FDB só NESSE servidor
@@ -368,6 +383,7 @@ function criarMotor(dep) {
             if (!r.achado) { reg.aviso(r.mensagem); ultimoErro = r.mensagem; registrarLeitura({ tipo: "erro", mensagem: r.mensagem }); return false; }
             if (cfg.fdbPath === r.achado.caminho && cfg.fbHost === host) return true;
             reg.busca("SMALL.FDB encontrado em " + host + ":" + r.achado.caminho + " — configuração atualizada automaticamente.");
+            registrarLeitura({ tipo: "nota", mensagem: "banco trocado automaticamente: " + bancoDe(cfg) + " → " + host + ":" + r.achado.caminho });
             cfg = Config.mesclar(cfg, { fdbPath: r.achado.caminho });
             try { Config.salvar(d.arquivoConfig, cfg); } catch (e) { reg.erro("Falha ao salvar config.json: " + e.message); }
             return true;
@@ -400,6 +416,7 @@ function criarMotor(dep) {
             const { host, caminho } = r.achado;
             if (cfg.fbHost === host && cfg.fdbPath === caminho) { reg.busca("O banco configurado já é o correto (" + host + ":" + caminho + ")."); return true; }
             reg.busca("Banco encontrado em " + host + ":" + caminho + " — configuração atualizada automaticamente.");
+            registrarLeitura({ tipo: "nota", mensagem: "banco trocado automaticamente: " + bancoDe(cfg) + " → " + host + ":" + caminho });
             cfg = Config.mesclar(cfg, { fbHost: host, fdbPath: caminho, fbHostAuto: true });
             try { Config.salvar(d.arquivoConfig, cfg); } catch (e) { reg.erro("Falha ao salvar config.json: " + e.message); }
             return true;
@@ -501,7 +518,7 @@ function criarMotor(dep) {
                 await carregarUmaVez(gen);
             } catch (e) {
                 const t = FB.tipoErro(e);
-                // Banco configurado com problema de LOCAL (não de senha): procura o certo e tenta de novo.
+                // Banco configurado com problema de LOCAL (não de senha): procura o certo e tenta novamente.
                 // (busca pesada: no máximo uma a cada 5 min enquanto o erro persistir)
                 const corrigivel = ["inacessivel", "arquivo", "tabela"].indexOf(t) >= 0 && !/restaura/i.test(String(e.message));
                 // Servidor respondeu mas o caminho está errado: primeiro procura o
@@ -514,7 +531,7 @@ function criarMotor(dep) {
                         resolvido = true;
                     }
                 }
-                if (resolvido) { /* carregado pelo caminho achado */ }
+                if (resolvido) { /* carregado pelo caminho encontrado */ }
                 else if (corrigivel && buscaLiberada() && Date.now() - ultimaBuscaAutomatica > 5 * 60000) {
                     reg.aviso("O banco configurado (" + (cfg.fbHost || "127.0.0.1") + ":" + cfg.fdbPath + ") falhou: " + FB.explicarErro(e) + " Procurando o banco correto...");
                     const antes = cfg.fbHost + "|" + cfg.fdbPath;
@@ -530,8 +547,8 @@ function criarMotor(dep) {
             tipoUltimoErro = null;
             definir("pronto", "Estoque atualizado.");
             agendar(intervaloNormal(true));
-            // Banco adotado sozinho NESTA máquina (ou que não é SMALL.FDB): a meta é
-            // a rede — procura o servidor em segundo plano e troca se achar.
+            // Banco adotado automaticamente NESTA máquina (ou que não é SMALL.FDB): a meta é
+            // a rede — procura o servidor em segundo plano e troca se encontrar.
             const ident = Localizar.identidadesDestaMaquina();
             if (buscaLiberada() && !procurando && Date.now() - ultimaBuscaAutomatica > 30 * 60000 &&
                 Localizar.bancoAutoSuspeito(cfg, h => !String(h || "").trim() || Localizar.ehLocal(h) || ident.has(String(h).trim().toLowerCase()))) {
@@ -561,7 +578,7 @@ function criarMotor(dep) {
     }
 
     // ── Busca ─────────────────────────────────────────────────────────────────
-    /** Item que deve abrir sozinho após Enter/leitura: 1 resultado, ou 1 exato em barras/código/referência. */
+    /** Item que deve abrir automaticamente após Enter/leitura: 1 resultado, ou 1 exato em barras/código/referência. */
     const escolherAutoAbrir = (r, res, q) => {
         if (res.length === 1) return res[0].i;
         const alvo = String(q || "").replace(/\s+/g, "").toUpperCase();
@@ -630,7 +647,6 @@ function criarMotor(dep) {
         if (Date.now() < aoVivoIndisponivelAte) return "releitura em pausa após falha";
         return "";
     };
-    const itemAoVivoPermitido = r => motivoSemAoVivo(r) === "";
 
     async function item(pedido) {
         if (!retrato) return { ok: false, mensagem: "Estoque ainda não carregado." };
@@ -649,7 +665,7 @@ function criarMotor(dep) {
         const anotar = (via, motivo, extra) => registrarLeitura(Object.assign(rastroDoItem(r, i), {
             tipo: "item", via, motivo, ms: Date.now() - inicio, modo: metodoEfetivo || cfg.modo,
             idadeMin: via === "lista" && r.carregadoEm ? (Date.now() - r.carregadoEm) / 60000 : undefined,
-            q: lido ? lido.q : "", achados: lido ? lido.total : undefined
+            q: lido ? lido.q : "", encontrados: lido ? lido.total : undefined
         }, extra || {}));
         let motivo = motivoSemAoVivo(r);
         if (!motivo && r.idxPapel.codigo < 0) motivo = "sem coluna de código";
@@ -674,7 +690,7 @@ function criarMotor(dep) {
                     });
                     return novo;
                 }
-                motivo = lin ? "o estoque foi atualizado durante a leitura" : "item não achado no banco ou com código repetido";
+                motivo = !lin ? "item não encontrado no banco ou com código repetido" : retrato !== r ? "o estoque foi atualizado durante a leitura" : "a linha lida não pôde ser aplicada";
             } catch (e) {
                 if (conexaoViva) { const c = conexaoViva; conexaoViva = null; c.p.then(db => FB.matarConexao(db), () => {}); }
                 if (direto) det.avisoAoVivo = "Não foi possível reler este item ao vivo: " + FB.explicarErro(e);
@@ -725,7 +741,7 @@ function criarMotor(dep) {
             ultimaBuscaAutomatica = 0;
             agendar(200);
         } else if (antes.metaBusca !== cfg.metaBusca) {
-            // Meta trocada: sem banco, procura já; com banco adotado sozinho, confere a meta logo após o próximo ciclo.
+            // Meta trocada: sem banco, procura já; com banco adotado automaticamente, confere a meta logo após o próximo ciclo.
             reg.busca(cfg.metaBusca === "manual" ? "Seleção manual do banco: a busca automática não troca mais o banco."
                 : "Meta da busca automática: " + (cfg.metaBusca === "local" ? "este computador primeiro." : "a rede primeiro."));
             ultimaBuscaAutomatica = 0;
@@ -762,7 +778,7 @@ function criarMotor(dep) {
                 definir(retrato ? "pronto" : "erro", ultimoErro);
                 return;
             }
-            // A tela abre primeiro; a atualização vem logo depois. Só não lê o banco de novo ao
+            // A tela abre primeiro; a atualização vem logo depois. Só não lê o banco novamente ao
             // abrir: (a) a cópia gbak (pesada) salva ainda no prazo e do mesmo banco; (b) qualquer
             // estoque salvo há menos de 1 minuto (reinícios seguidos). O Instantâneo e a leitura
             // direta são leves: sem isso, o estoque salvo (até 3 h de idade) ficaria na tela.
@@ -835,11 +851,11 @@ function criarMotor(dep) {
             return ok;
         },
         cancelarCopia() { return copia ? copia.cancelar() : false; },
-        /** Abre (somente leitura) cada .FDB achado na última busca sem SMALL.FDB, para o usuário escolher. */
+        /** Abre (somente leitura) cada .FDB encontrado na última busca sem SMALL.FDB, para o usuário escolher. */
         async outrosFdb() {
             const lista = semSmall ? semSmall.outros : [];
             if (!lista.length) return [];
-            reg.busca("Testando os outros arquivos .FDB achados (" + lista.length + ")...");
+            reg.busca("Testando os outros arquivos .FDB encontrados (" + lista.length + ")...");
             const r = await Localizar.validarOutros({ outros: lista, validar, portaAberta, porta: cfg.fbPorta });
             r.forEach(x => reg.busca((x.ok ? "Pode ser usado: " : "Não serve: ") + x.exibir + (x.ok ? " → " + x.host + ":" + x.caminho : " (" + x.motivo + ")")));
             return r;
@@ -886,7 +902,7 @@ function criarMotor(dep) {
 /**
  * Puro: espera até a nova tentativa depois de uma falha (a agenda é persistente: tenta
  * até concluir, nos dois modos). Cópia cancelada pelo tempo máximo: 30 min (uma cópia
- * lenta não volta a ocupar o servidor na hora). Outras falhas (servidor desligado, rede):
+ * lenta não volta a ocupar o servidor imediatamente). Outras falhas (servidor desligado, rede):
  * 30 s, 1, 2, 4, 8 min e depois a cada 10 min.
  */
 function esperaAposFalha(codigo, falhasSeguidas) {

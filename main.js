@@ -19,7 +19,9 @@
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
  *   1.7.0 — Log de leitura compacto (leituras.log) e diagnóstico de leitura: o administrador
  *           copia o diagnóstico ou o envia ao GitHub (copia o texto e abre a página de novo
- *           comentário do projeto no navegador; nada é enviado automaticamente).
+ *           relato do projeto no navegador; nada é enviado automaticamente). Registros com no
+ *           máximo 7 dias (só a instância principal poda); as leituras pendentes são gravadas
+ *           antes de app.exit() e no fim da sessão do Windows.
  *           Instaladores baixados há mais de 7 dias saem da pasta temporária (limpeza.js).
  */
 
@@ -76,8 +78,14 @@ const ARQ = {
     reiniciando: path.join(PASTA_DADOS, "reiniciando"),
     vigia: path.join(PASTA_DADOS, "vigia.js")
 };
-const reg = criarRegistro(PASTA_DADOS, { console: !app.isPackaged });
+// A trava vem antes dos registros: só a instância principal poda os arquivos de registro (a segunda
+// cópia do aplicativo sai logo e nunca mexe neles).
+const INSTANCIA_PRINCIPAL = app.requestSingleInstanceLock();
+const reg = criarRegistro(PASTA_DADOS, { console: !app.isPackaged, podar: INSTANCIA_PRINCIPAL });
 const leituras = Leituras.criarLeituras(PASTA_DADOS);
+// app.exit() e o fim da sessão do Windows não passam por "before-quit": quem sai assim grava antes
+// as leituras que ainda esperam o intervalo de gravação (no máximo 8 s).
+const salvarLeituras = () => { try { leituras.gravar(); } catch (_) {} };
 
 // Configuração lida ANTES do "ready" (aceleração gráfica só pode ser desligada aqui).
 const lido = Config.carregar(ARQ_CONFIG);
@@ -88,7 +96,6 @@ if (lido.aviso) reg.aviso(lido.aviso);
 // (típico de placa de vídeo/driver antigo: "GPU process isn't usable") — esta
 // abertura vem sem aceleração gráfica. Só a instância principal mexe no arquivo.
 const ARQ_PARTIDA = path.join(PASTA_DADOS, "partida-pendente");
-const INSTANCIA_PRINCIPAL = app.requestSingleInstanceLock();
 let partidaAnteriorFalhou = false;
 if (INSTANCIA_PRINCIPAL) {
     // PID gravado já (o vigia vê o aplicativo vivo sem esperar a janela) e o aviso de reinício cumprido.
@@ -108,7 +115,7 @@ process.on("unhandledRejection", e => reg.erro("Promessa rejeitada sem tratament
 // ── Instância única ──────────────────────────────────────────────────────────
 if (!INSTANCIA_PRINCIPAL) {
     // Já existe um aberto: ele recebe o aviso ("second-instance") e vem para a frente.
-    // Esta cópia sai na hora, sem abrir janela nem ocupar memória.
+    // Esta cópia sai imediatamente, sem abrir janela nem ocupar memória.
     app.exit(0);
 } else {
     let janela = null;
@@ -269,7 +276,7 @@ if (!INSTANCIA_PRINCIPAL) {
         // O vigia espera o aplicativo novo em vez de abrir outro por cima.
         try { fs.writeFileSync(ARQ.reiniciando, String(Date.now())); } catch (_) {}
         try { app.relaunch(process.env.PORTABLE_EXECUTABLE_FILE ? { execPath: EXE_APP, args: [] } : undefined); } catch (_) {}
-        setTimeout(() => app.exit(0), 50);
+        setTimeout(() => { salvarLeituras(); app.exit(0); }, 50);
     }
 
     // ── Opções do Windows e da janela ────────────────────────────────────────
@@ -381,7 +388,7 @@ if (!INSTANCIA_PRINCIPAL) {
         });
         // Desligar/reiniciar/sair do Windows nunca é bloqueado.
         janela.on("query-session-end", () => { saidaAutorizada = true; });
-        janela.on("session-end", () => { saidaAutorizada = true; });
+        janela.on("session-end", () => { saidaAutorizada = true; salvarLeituras(); });
         janela.on("closed", () => { janela = null; });
         janela.loadFile(path.join(__dirname, "ui", "index.html")).catch(e => reg.erro("Falha ao abrir a tela: " + e.message));
     }
@@ -533,10 +540,10 @@ if (!INSTANCIA_PRINCIPAL) {
             const texto = coletarDiagnostico();
             const issue = Diagnostico.montarIssue({ versao: VERSAO, variante: VARIANTE });
             clipboard.writeText(texto);
-            reg.info("Diagnóstico de leitura copiado (" + texto.length + " caracteres); abrindo a página de novo comentário do projeto.");
+            reg.info("Diagnóstico de leitura copiado (" + texto.length + " caracteres); abrindo a página de novo relato (issue) do projeto.");
             if (DEMO) return { ok: true, copiado: true, demonstracao: true };
             // O navegador precisa aparecer por cima do quiosque; o foco permanente volta quando a janela
-            // do aplicativo for ativada de novo (ou em 15 minutos).
+            // do aplicativo for ativada novamente (ou em 15 minutos).
             dialogoAberto = true;
             try { janela.setAlwaysOnTop(false); } catch (_) {}
             const restaurar = () => { if (!dialogoAberto) return; dialogoAberto = false; aplicarJanela(motor.config()); };
@@ -625,13 +632,13 @@ if (!INSTANCIA_PRINCIPAL) {
             // Saída autorizada: o vigia termina e não reabre a versão antiga no meio da atualização.
             try { if (pidVivo(lerPid(ARQ.vigiaPid))) fs.writeFileSync(ARQ.saida, String(Date.now())); } catch (_) {}
             saidaAutorizada = true;
-            setTimeout(() => app.exit(0), 800);
+            setTimeout(() => { salvarLeituras(); app.exit(0); }, 800);
             return { ok: true };
         });
         // Versão portátil: apaga a si mesma e todos os rastros (a instalada sai pelo desinstalador do Windows).
         tratar("app:autoexcluir", async () => {
             exigirAdmin();
-            if (!PORTATIL || process.platform !== "win32" || DEMO) return { ok: false, mensagem: "Só a versão portátil se apaga sozinha. A versão instalada é removida em Configurações do Windows → Aplicativos (o desinstalador também apaga os dados)." };
+            if (!PORTATIL || process.platform !== "win32" || DEMO) return { ok: false, mensagem: "A autoexclusão existe somente na versão portátil. A versão instalada é removida em Configurações do Windows → Aplicativos (o desinstalador também apaga os dados)." };
             const dirPortatil = path.resolve(process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(EXE_APP));
             const alvos = [path.resolve(EXE_APP)];
             // Pasta de dados: só a da própria versão portátil (ao lado do .exe), nunca a de uma versão instalada.
@@ -670,7 +677,7 @@ if (!INSTANCIA_PRINCIPAL) {
             try { app.setLoginItemSettings({ openAtLogin: false, path: EXE_APP, args: [] }); } catch (_) {}
             reg.info("Autoexclusão da versão portátil pedida pelo administrador: " + alvos.join(" | "));
             saidaAutorizada = true;
-            setTimeout(() => app.exit(0), 600);
+            setTimeout(() => { salvarLeituras(); app.exit(0); }, 600);
             return { ok: true };
         });
         tratar("app:abrir-pasta", () => { exigirAdmin(); return shell.openPath(PASTA_DADOS); });
@@ -805,6 +812,7 @@ if (!INSTANCIA_PRINCIPAL) {
     }).catch(e => {
         reg.erro("Falha ao iniciar: " + (e && e.stack || e));
         dialog.showErrorBox("Consulta Estoque", "Falha ao iniciar: " + (e && e.message || e));
+        salvarLeituras();
         app.exit(1);
     });
 

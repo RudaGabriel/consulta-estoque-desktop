@@ -18,7 +18,7 @@
   <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
   <img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
-  <img alt="testes: 155 passando" src="https://img.shields.io/badge/testes-155%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
+  <img alt="testes: 162 passando" src="https://img.shields.io/badge/testes-162%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
   <img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
 </p>
 
@@ -38,7 +38,7 @@ As capturas abaixo foram feitas no modo de demonstração (`--demo`), com produt
 |---|---|
 | ![Lista de produtos com busca, filtros de estoque e ordem, no tema escuro](docs/screenshots/tela-principal-escuro.png) | ![Busca por nome com o termo destacado nos resultados, no tema claro](docs/screenshots/tela-principal-claro.png) |
 
-**Cartão de preço:** o produto lido abre num cartão centralizado, como uma etiqueta de gôndola, para ler de longe. O estoque aparece em verde (com saldo), cinza (zerado) ou vermelho (negativo), e o selo *Ao vivo* indica que estoque e preço foram relidos do banco na hora:
+**Cartão de preço:** o produto lido abre num cartão centralizado, como uma etiqueta de gôndola, para ler de longe. O estoque aparece em verde (com saldo), cinza (zerado) ou vermelho (negativo), e o selo *Ao vivo* indica que estoque e preço foram relidos do banco naquele instante:
 
 | Produto com estoque (tema escuro) | Produto sem estoque (tema claro) |
 |---|---|
@@ -63,15 +63,15 @@ As capturas abaixo foram feitas no modo de demonstração (`--demo`), com produt
 ## Recursos
 
 - **Cartão de preço.** O produto lido abre num cartão com o preço em destaque, o estoque, a unidade e o código de barras. A próxima leitura já substitui a anterior.
-- **Localiza o banco automaticamente.** Pergunta se o banco fica **na rede**, **neste computador** ou se será informado por **seleção manual**. Na busca automática, começa pelo local escolhido e **examina tudo**: disco deste computador, pastas compartilhadas e a rede inteira. Sem `SMALL.FDB` em lugar nenhum, mostra os outros arquivos `.FDB` achados para você escolher.
+- **Localiza o banco automaticamente.** Pergunta se o banco fica **na rede**, **neste computador** ou se será informado por **seleção manual**. Na busca automática, começa pelo local escolhido e **examina tudo**: disco deste computador, pastas compartilhadas e a rede inteira. Sem `SMALL.FDB` em lugar nenhum, mostra os outros arquivos `.FDB` encontrados para você escolher.
 - **Busca avançada.** Coringa `*` (`ARROZ*5KG`) e filtros de preço e de peso na própria busca: `ARROZ >50` (R$ 50 ou mais), `ARROZ <50` (até R$ 50) e `FARINHA >9KG` (9 kg ou mais).
-- **Três modos.** **Instantâneo** (padrão): uma leitura rápida e leve a cada intervalo (e ao abrir o aplicativo), sem instalar nada; o produto aberto é relido na hora. **Cópia do banco** (gbak): copia o banco inteiro para este computador, em intervalos de horas ou uma vez ao dia, no horário escolhido. **Leitura direta**: lista a cada minuto e produto aberto ao vivo. Os três funcionam com o servidor fora do ar (estoque salvo).
-- **Abre na hora.** O último estoque carregado fica salvo no computador e aparece assim que o aplicativo abre, mesmo sem rede; logo em seguida é atualizado. Só a **Cópia do banco** (pesada) ainda no prazo não é refeita ao abrir.
+- **Três modos.** **Instantâneo** (padrão): uma leitura rápida e leve a cada intervalo (e ao abrir o aplicativo), sem instalar nada; o produto aberto é relido naquele instante. **Cópia do banco** (gbak): copia o banco inteiro para este computador, em intervalos de horas ou uma vez ao dia, no horário escolhido. **Leitura direta**: lista a cada minuto e produto aberto ao vivo. Os três funcionam com o servidor fora do ar (estoque salvo).
+- **Abre imediatamente.** O último estoque carregado fica salvo no computador e aparece assim que o aplicativo abre, mesmo sem rede; logo em seguida é atualizado. Só a **Cópia do banco** (pesada) ainda no prazo não é refeita ao abrir.
 - **Andamento.** Barra abaixo do topo enquanto o estoque atualiza: na **Cópia do banco**, a porcentagem e o tempo que falta (estimado pela última cópia); no **Instantâneo**, o tempo da leitura.
 - **Somente leitura.** Nunca grava nada no banco de dados.
 - **Quiosque.** Abre em tela cheia e não sai dela; com a senha do administrador (opcional), não fecha sem ela. Se for fechado à força ou travar, **é reaberto automaticamente em 1 a 2 segundos**. Abre junto com o Windows, uma instância só.
 - **Atualizações.** Verifica se há versão nova (uma vez ao dia, por semana ou por mês, ou só pelo botão **Verificar agora**). Qualquer pessoa pode verificar e mudar a frequência; baixar e instalar exige a senha do administrador. Sem internet, nada muda.
-- **Diagnóstico de leitura.** Em *Configurações → Diagnóstico*, uma linha curta para cada produto aberto mostra o preço lido e se ele foi **relido do banco na hora** ou veio da **última leitura** (com o motivo). É possível **copiar o diagnóstico** ou **enviá-lo ao GitHub** para ajudar a achar o erro, sem senhas.
+- **Diagnóstico de leitura.** Em *Configurações → Diagnóstico*, uma linha curta para cada produto aberto mostra o preço lido e se ele foi **relido do banco naquele instante** ou veio da **última leitura** (com o motivo). É possível **copiar o diagnóstico** ou **enviá-lo ao GitHub** para ajudar a localizar o erro, sem senhas.
 - **PCs antigos e novos.** Versão moderna (Windows 10/11, 64 bits) e versão **legado** (Windows 7 a 11, 64 e 32 bits). Modo leve sem animações.
 
 <a id="instalacao"></a>
@@ -130,10 +130,10 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 |---|---|
 | Ver o preço de um produto | **Passe o leitor** no código de barras. O cartão de preço abre automaticamente. |
 | Procurar pelo nome | Digite parte do nome (sem se preocupar com acentos ou maiúsculas): `arroz tipo`. |
-| Procurar com coringa | `*` representa "qualquer trecho": `arroz*5kg` acha `ARROZ TIPO 1 5KG` e `ARROZ INTEGRAL 5KG` (as partes na ordem, no mesmo campo). |
+| Procurar com coringa | `*` representa "qualquer trecho": `arroz*5kg` encontra `ARROZ TIPO 1 5KG` e `ARROZ INTEGRAL 5KG` (as partes na ordem, no mesmo campo). |
 | Filtrar pelo preço | `arroz >50` = arroz de **R$ 50 ou mais**; `arroz <50` = de **R$ 50 ou menos** (o próprio valor entra). Vale `>=`, `<=`, centavos (`<49,90`) e os dois juntos (`arroz >20 <100`). |
 | Filtrar pelo peso | `farinha >9kg` = farinhas de **9 kg ou mais**; `tempero <500g` = de **até 500 g** (o próprio peso entra). Vale com espaço (`> 9 kg`), com vírgula (`>1,5kg`), em gramas (`g`, `gr`) e junto com o preço (`farinha >9kg <200`). O peso de cada produto é o escrito na descrição (ex.: `FARINHA DE TRIGO 10KG`, `TEMPERO 85G`); produtos sem peso na descrição ficam de fora desse filtro. |
-| Procurar pelo código interno | Digite o código: `123` também acha `00123`. |
+| Procurar pelo código interno | Digite o código: `123` também encontra `00123`. |
 | Frase exata / tirar uma palavra | `"arroz tipo"` · `arroz -integral` (o `-` na frente exclui da busca os produtos com aquela palavra; a dica aparece ao lado dos filtros) |
 | Ver o produto em tamanho grande | O produto lido (ou clicado) abre num cartão **centralizado**, como uma etiqueta de gôndola: nome grande e o **preço ocupando cerca de 1/4 da altura da tela** ("R$" pequeno no alto), para ler de longe. Caixas vazias (unidade, código de barras, mínimo) não aparecem. |
 | Ver todos os campos do produto | No cartão, clique em **Todos os campos do produto** (só aparecem os campos preenchidos). |
@@ -141,7 +141,7 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 | Voltar ao topo da lista | Depois de rolar a lista, aparece um botão redondo com uma seta no canto: ele volta ao começo da lista. |
 | Filtrar | **Estoque** (com, sem, negativo), **Só ativos**, **Contém** e **Ordem**. Os filtros ficam guardados. A opção **Abaixo do mínimo** só aparece quando o banco tem o estoque mínimo preenchido nos produtos (sem mínimo cadastrado ela não teria sentido — não é o mesmo que negativo). |
 | Exportar a lista | *Configurações → Administrador → Exportar a lista* (com a senha) → planilha CSV. |
-| Atualizar agora | **Atualizar** ou **F5**. O aplicativo **pergunta antes**, explicando o que vai acontecer e quando seria a próxima atualização automática: no **Instantâneo** (padrão), "Ler o estoque do servidor agora?" (leva alguns segundos); na **Cópia do banco**, "Fazer uma nova cópia do banco agora?" (com quanto a última cópia levou). Na **Leitura direta** atualiza na hora. Com uma atualização já em andamento, só avisa. |
+| Atualizar agora | **Atualizar** ou **F5**. O aplicativo **pergunta antes**, explicando o que vai acontecer e quando seria a próxima atualização automática: no **Instantâneo** (padrão), "Ler o estoque do servidor agora?" (leva alguns segundos); na **Cópia do banco**, "Fazer uma nova cópia do banco agora?" (com quanto a última cópia levou). Na **Leitura direta** atualiza imediatamente. Com uma atualização já em andamento, só avisa. |
 | Acompanhar a atualização | Uma barra aparece abaixo do topo. Na **Cópia do banco**: etapa (copiando do servidor / restaurando aqui), porcentagem e **quanto falta** — a estimativa vem da duração da última cópia; na primeira, a barra corre sem porcentagem e mostra o tempo decorrido. No **Instantâneo**: o tempo da leitura. |
 | Limpar a tela | Automaticamente, **1 minuto** depois da última tecla ou leitura (busca e cartão somem). |
 | Sair do aplicativo | **Ctrl+Shift+Q** e a senha do administrador. |
@@ -149,7 +149,7 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 | Ver a versão do aplicativo | Ao lado do nome, no topo da tela (ex.: `v1.10.0`, em tom discreto). Também em *Configurações → Diagnóstico*. Havendo versão nova, aparece ao lado, também discreto, "versão X disponível". |
 | Ver como cada preço foi lido | *Configurações → Diagnóstico → Leituras recentes* (área livre): uma linha por produto aberto, com o código, o código de barras, o preço e o estoque lidos, e `via=vivo` (relido do banco naquele instante) ou `via=lista` (valor da última leitura, com o motivo entre parênteses e a idade do dado). Traz ainda o valor que a lista tinha, a carga da lista usada, as colunas que mudaram, cadastros repetidos e o texto lido pelo leitor. |
 | Copiar o diagnóstico para enviá-lo ao suporte | *Configurações → Diagnóstico → Copiar o diagnóstico* (livre) e cole (Ctrl+V) onde precisar. |
-| Enviar o diagnóstico ao GitHub | *Configurações → Diagnóstico → Enviar ao GitHub* (com a senha do administrador, quando houver, e depois de uma confirmação): o aplicativo copia o diagnóstico e abre no navegador a página de novo comentário do projeto; cole (Ctrl+V), confira e envie. Nada é enviado automaticamente. |
+| Enviar o diagnóstico ao GitHub | *Configurações → Diagnóstico → Enviar ao GitHub* (com a senha do administrador, quando houver, e depois de uma confirmação): o aplicativo copia o diagnóstico e abre no navegador a página de novo relato (issue) do projeto; cole (Ctrl+V), confira e envie. Nada é enviado automaticamente. |
 | Procurar uma versão nova do aplicativo | *Configurações → Atualizações → Verificar agora* (sem senha). Veja [Atualizações](#atualizacoes). |
 | Ver a situação do banco | Clique no indicador do topo (bolinha verde = atualizado, amarela = mostrando dados salvos porque o banco falhou, vermelha = sem conexão). Ao lado aparecem a hora da última atualização, o número de itens e o modo (instantâneo, cópia do banco ou leitura direta). |
 
@@ -178,7 +178,7 @@ O leitor funciona como um teclado: "digita" o código e envia **Enter**. O aplic
 - **Abre o produto automaticamente** quando há 1 resultado ou exatamente 1 produto com aquele código de barras, código ou referência. Funciona com EAN cadastrado com pontos ou espaços.
 - **Produto fora dos filtros** (ex.: inativo com "Só ativos" ligado): a leitura mostra o produto mesmo assim, com um aviso.
 - **Não achou:** cartão vermelho "Produto não encontrado" com o código lido.
-- **Som** (opcional): bipe agudo e **bem audível** quando acha, dois bipes graves quando não acha. O **volume** se ajusta em *Configurações → Tela → Volume do bipe* (com botão **Testar o som**).
+- **Som** (opcional): bipe agudo e **bem audível** quando encontra, dois bipes graves quando não encontra. O **volume** se ajusta em *Configurações → Tela → Volume do bipe* (com botão **Testar o som**).
 - **Leitor que termina com TAB** em vez de Enter: tratado como Enter (*Configurações → Tela*).
 - **Limpeza automática:** 1 minuto depois da última tecla, leitura ou toque, a busca e o cartão somem e a lista volta ao início (configurável; 0 = nunca).
 
@@ -199,7 +199,7 @@ O aplicativo foi feito para funcionar sem supervisão num computador da loja, us
 - **Persistência.** Um processo pequeno, o **vigia**, reabre o aplicativo se ele for fechado sem a senha (pelo Gerenciador de Tarefas, por exemplo) ou se travar e cair — **em 1 a 2 segundos**.
   - Saindo com a senha, o vigia termina junto.
   - Ele aparece no Gerenciador de Tarefas como "Consulta Estoque".
-- **Uma instância só.** Abrir novamente (atalho, Windows, vigia) não cria outra cópia na memória: a que já está aberta vem para a frente e a nova sai na hora.
+- **Uma instância só.** Abrir novamente (atalho, Windows, vigia) não cria outra cópia na memória: a que já está aberta vem para a frente e a nova sai imediatamente.
 - **Senha do administrador (opcional).**
   - Na primeira abertura o aplicativo pede o nome da loja e a senha; os dois podem ficar em branco.
   - **Sem senha, todas as funções ficam liberadas**: qualquer pessoa pode alterar as configurações e sair. É possível criar a senha depois (*Administrador → Criar a senha*) e para removê-la (*Administrador → Remover a senha*).
@@ -247,7 +247,7 @@ Escolha em *Configurações → Consulta*. Em todos os modos o aplicativo **só 
 
 | | **Instantâneo** (padrão) | **Cópia do banco** | **Leitura direta** |
 |---|---|---|---|
-| Como funciona | Uma leitura só da tabela de produtos, em transação somente leitura, a cada intervalo e ao abrir o aplicativo; o produto aberto é **relido na hora** (selo *Ao vivo*) | Backup do banco inteiro (`gbak`) e restauração somente leitura **neste computador**; a consulta lê a cópia | Lê o banco do servidor em somente leitura e **relê o produto aberto na hora** (selo *Ao vivo*) |
+| Como funciona | Uma leitura só da tabela de produtos, em transação somente leitura, a cada intervalo e ao abrir o aplicativo; o produto aberto é **relido naquele instante** (selo *Ao vivo*) | Backup do banco inteiro (`gbak`) e restauração somente leitura **neste computador**; a consulta lê a cópia | Lê o banco do servidor em somente leitura e **relê o produto aberto naquele instante** (selo *Ao vivo*) |
 | Peso no servidor | Mínimo (alguns segundos a cada intervalo + uma consulta pequena por produto aberto) | Maior (minutos a cada cópia) | Uma leitura da lista a cada intervalo + uma consulta pequena por produto aberto |
 | Precisa instalar algo aqui? | Não | Firebird neste computador (sem ele, usa o Instantâneo) | Não |
 | Atualidade | Produto aberto ao vivo; a lista, do intervalo (padrão **3 horas**; *Atualizar*/F5 a qualquer momento) | Do intervalo (padrão 3 horas) **ou uma vez ao dia**, no horário escolhido | Lista a cada 60 s; produto aberto ao vivo |
@@ -282,7 +282,7 @@ Também é possível **Decidir mais tarde** (vale o intervalo); essa escolha fic
 - Depois da primeira cópia completa, **nenhuma outra começa logo em seguida**: a próxima só no fim do intervalo (ou com *Atualizar*/F5, que pergunta antes).
 - O gbak é procurado automaticamente: configurado → serviço do Firebird (pelo registro do Windows, rápido; mesma versão) → pastas conhecidas → `PATH`.
 - **Andamento:** a barra abaixo do topo mostra a etapa, a porcentagem e quanto falta, pela duração da última cópia (guardada em `copia.json`).
-- **Ao abrir o aplicativo** (só na Cópia do banco) a cópia não é refeita se a última ainda está no prazo (padrão 3 horas) e é do mesmo banco: a próxima fica para quando o prazo vencer. Com a agenda **uma vez ao dia**, a cópia é mantida se foi feita depois do último horário diário. *Atualizar*/F5 faz na hora.
+- **Ao abrir o aplicativo** (só na Cópia do banco) a cópia não é refeita se a última ainda está no prazo (padrão 3 horas) e é do mesmo banco: a próxima fica para quando o prazo vencer. Com a agenda **uma vez ao dia**, a cópia é mantida se foi feita depois do último horário diário. *Atualizar*/F5 faz imediatamente.
 </details>
 
 ---
@@ -303,10 +303,10 @@ Na primeira vez, e sempre que o banco configurado falhar (servidor desligado, IP
 
 Nos dois casos a busca **varre tudo**: o disco deste computador (todas as unidades, a fundo), as pastas compartilhadas de todos os servidores encontrados e a rede inteira. As etapas:
 
-1. **A configuração do sistema de gestão.** Lê os `.ini`/`.cfg` das pastas de programa deste computador (achadas na varredura do disco), das **unidades de rede** (ex.: `H:` → `\\SERVIDOR\Sistema`), das pastas que os servidores compartilham e dos **atalhos** da Área de Trabalho e do Menu Iniciar que apontam para a rede. Ali está o endereço que o próprio sistema usa, como `SERVIDOR:C:\Sistema\Dados\SMALL.FDB`.
+1. **A configuração do sistema de gestão.** Lê os `.ini`/`.cfg` das pastas de programa deste computador (encontradas na varredura do disco), das **unidades de rede** (ex.: `H:` → `\\SERVIDOR\Sistema`), das pastas que os servidores compartilham e dos **atalhos** da Área de Trabalho e do Menu Iniciar que apontam para a rede. Ali está o endereço que o próprio sistema usa, como `SERVIDOR:C:\Sistema\Dados\SMALL.FDB`.
 2. **Os servidores da rede.** Os citados nessas pistas, **pelo nome** (que não muda quando o IP muda), o configurado, o nome `SERVIDOR` e os que a varredura da rede encontrar com a porta 3050 aberta. A varredura cobre a rede local, VPN (faixa `100.64`) e o cabo direto `169.254`.
-3. **O `SMALL.FDB` nas pastas compartilhadas** de todos esses servidores: as dos atalhos, as **unidades de rede** e **todas as pastas que o próprio servidor compartilha** (a mesma lista do "Rede" do Windows). Achou `\\SERVIDOR\Sistema\Dados\SMALL.FDB`? Então o banco está no `SERVIDOR`, e o aplicativo o abre **pelo Firebird do servidor** (ex.: `SERVIDOR:C:\Sistema\Dados\SMALL.FDB`). Para saber em que pasta do servidor fica o compartilhamento, usa a **mesma estrutura de pastas deste computador** (servidores costumam repetir a instalação dos caixas) e depois a raiz e `Program Files` de `C:` a `H:`. Servidor desligado é pulado na hora.
-4. **Os caminhos das pistas em cada servidor** — os mesmos em outras unidades (`C:` a `H:`) — e os genéricos (`\SMALL.FDB`, `\Dados\SMALL.FDB`, `\Banco\SMALL.FDB`). A busca não usa nenhum nome de pasta de fabricante: só o que encontra neste computador e na rede. Se não achar num servidor sem pastas compartilhadas, informe o caminho uma vez em *Configurações → Banco de dados*.
+3. **O `SMALL.FDB` nas pastas compartilhadas** de todos esses servidores: as dos atalhos, as **unidades de rede** e **todas as pastas que o próprio servidor compartilha** (a mesma lista do "Rede" do Windows). Encontrou `\\SERVIDOR\Sistema\Dados\SMALL.FDB`? Então o banco está no `SERVIDOR`, e o aplicativo o abre **pelo Firebird do servidor** (ex.: `SERVIDOR:C:\Sistema\Dados\SMALL.FDB`). Para saber em que pasta do servidor fica o compartilhamento, usa a **mesma estrutura de pastas deste computador** (servidores costumam repetir a instalação dos caixas) e depois a raiz e `Program Files` de `C:` a `H:`. Servidor desligado é pulado imediatamente.
+4. **Os caminhos das pistas em cada servidor** — os mesmos em outras unidades (`C:` a `H:`) — e os genéricos (`\SMALL.FDB`, `\Dados\SMALL.FDB`, `\Banco\SMALL.FDB`). A busca não usa nenhum nome de pasta de fabricante: só o que encontra neste computador e na rede. Se não encontrar num servidor sem pastas compartilhadas, informe o caminho uma vez em *Configurações → Banco de dados*.
 5. **Este computador** (`127.0.0.1`), se ele tiver o Firebird e um `SMALL.FDB` — por último, ou primeiro quando a meta é **Neste computador**.
 
 **Não achou o `SMALL.FDB` em lugar nenhum?** O aplicativo avisa que varreu tudo (disco local, pastas compartilhadas e rede) e pergunta se você quer ver **os outros arquivos terminados em `.FDB`** que encontrou. Com a senha do administrador, cada um é aberto (só leitura) pelo Firebird do computador onde está, e aparece numa lista:
@@ -486,7 +486,7 @@ A trava vale **só para as conexões deste aplicativo**: o banco não é colocad
 
 O Consulta Estoque não tem servidores próprios, análises de uso nem rastreamento.
 
-- **Onde ficam os dados:** a configuração (`config.json`), o estoque salvo, o log, o registro de leituras e as cópias do banco ficam na pasta de dados deste computador (os dois registros guardam no máximo 7 dias, para não ocupar o espaço do disco). Os instaladores baixados para atualizar o aplicativo ou o Firebird ficam na pasta temporária do Windows e são apagados depois de 7 dias (`%APPDATA%\Consulta Estoque`, ou `ConsultaEstoque-dados` ao lado do `.exe` portátil). Nada disso sai do computador.
+- **Onde ficam os dados:** a configuração (`config.json`), o estoque salvo, o log, o registro de leituras e as cópias do banco ficam na pasta de dados deste computador (`%APPDATA%\Consulta Estoque`, ou `ConsultaEstoque-dados` ao lado do `.exe` portátil); os dois registros guardam no máximo 7 dias, para não ocupar o espaço do disco. Os instaladores baixados para atualizar o aplicativo ou o Firebird ficam na pasta temporária do Windows e são apagados depois de 7 dias. Nada disso sai do computador.
 - **Diagnóstico:** o texto do diagnóstico só sai do computador quando o administrador usa **Enviar ao GitHub** e cola o texto na página aberta; mesmo assim, o envio é feito por quem cola e confirma. Ele traz o endereço do servidor e o caminho do banco, os produtos lidos e o registro recente, nunca senhas nem a pasta de dados deste computador.
 - **Rede:** o aplicativo conversa com o servidor do banco (porta 3050 do Firebird) e, **somente para procurar versões novas** (a frequência é escolhida em *Atualizações*, que também pode ficar em *nunca*), com a página de versões do projeto no GitHub. Esse pedido não leva dados da loja, do banco nem do computador; o arquivo baixado é conferido pela impressão digital SHA-256. Sem internet, nada muda.
 - **A tela não carrega nada da internet:** fontes, imagens e scripts são todos locais.
@@ -503,9 +503,11 @@ O Consulta Estoque não tem servidores próprios, análises de uso nem rastreame
 ```text
 17/12/2026 10:30:00 nota aplicativo aberto 1.10.0 (instalador x64): modo=instantaneo banco=SERVIDOR:C:\Sistema\Dados\SMALL.FDB releitura=sim intervalo=30min
 17/12/2026 10:32:05 lista #2 9193 itens (leitura instantânea) tabela=ESTOQUE preço=PRECO banco=SERVIDOR:C:\Sistema\Dados\SMALL.FDB dados=17/12/2026 10:32:03 ms=1520
-17/12/2026 10:33:41 item cod=10754 barras=7891234567895 "PRODUTO EXEMPLO 15KG" R$155,00 (lista R$133,00) qtd=6 via=vivo lista=#2 modo=instantaneo mudou=PRECO alt=2026-12-16 10:00 q="7891234567895" achados=1 ms=38
+17/12/2026 10:33:41 item cod=10754 barras=7891234567895 "PRODUTO EXEMPLO 15KG" R$155,00 (lista R$133,00) qtd=6 via=vivo lista=#2 modo=instantaneo mudou=PRECO alt=2026-12-16 10:00 q="7891234567895" encontrados=1 ms=38
 17/12/2026 10:35:02 item cod=10755 barras=7891234567000 "PRODUTO EXEMPLO 1KG" R$25,90 qtd=12 via=lista (releitura falhou: O servidor do banco não respondeu) lista=#2 modo=instantaneo idade=3min rep=2 ms=3
 ```
+
+  Erros idênticos em sequência (por exemplo, o servidor fora do ar, repetido a cada poucos minutos) ocupam **uma linha só**, que ganha o contador `(×N, última <data e hora>)`; assim eles não expulsam do registro as leituras dos produtos.
 
   Como ler uma linha de produto:
 
@@ -520,9 +522,9 @@ O Consulta Estoque não tem servidores próprios, análises de uso nem rastreame
   | `mudou=` | Nomes das colunas que eram diferentes entre a lista e o banco (`nada` quando a lista estava em dia); só nomes, sem valores de custo |
   | `rep=`, `repBarras=` | Quantos cadastros da lista têm o mesmo código ou o mesmo código de barras (só aparecem quando há mais de um) |
   | `alt=`, `venda=` | Datas do cadastro (última alteração e última venda), quando o banco tem essas colunas |
-  | `q=`, `achados=` | Texto lido pelo leitor (ou digitado e confirmado com Enter) e quantos produtos ele encontrou |
+  | `q=`, `encontrados=` | Texto lido pelo leitor (ou digitado e confirmado com Enter) e quantos produtos ele encontrou |
   | `ms=` | Tempo gasto, em milissegundos |
-- **Copiar o diagnóstico** (livre) reúne, em um texto só, a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver) copia o mesmo texto e abre a página de novo comentário do projeto no navegador. O texto nunca traz senhas nem a pasta de dados.
+- **Copiar o diagnóstico** (livre) reúne, em um texto só, a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver) copia o mesmo texto e abre a página de novo relato (issue) do projeto no navegador. O texto nunca traz senhas nem a pasta de dados.
 
 ```text
 [09-11-2026] [18:03:09] [BUSCA] Testando o banco nos servidores da rede: SERVIDOR, 192.168.0.10...
@@ -564,7 +566,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 | Instalador | [electron-builder](https://www.electron.build) | 26.18.0 | Instalador NSIS e versão portátil, x64 e ia32 |
 | Tela | HTML5, CSS e JavaScript sem framework | — | Leve para PCs fracos; temas claro e escuro |
 | Som | Web Audio API | — | Bipe da leitura, sem arquivos de áudio |
-| Testes | `node:test` + `node:assert` | Node 20+ | 155 testes com Firebird, gbak e aplicativo simulados |
+| Testes | `node:test` + `node:assert` | Node 20+ | 162 testes com Firebird, gbak e aplicativo simulados |
 | Senha | `crypto.pbkdf2` (Node) | — | *Hash* da senha do administrador com sal, comparação em tempo constante |
 | Teste da tela | Playwright + Electron | — | Fluxo do leitor, cartão, configurações, tema e Electron 22 |
 | Imagens do README | Playwright (Chromium e Electron) | 1.63.0 | Capturas de tela reais (`npm run capturas`) e banner (`npm run marca`); só para quem mantém o código |
@@ -578,14 +580,14 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 npm test
 ```
 
-- **155 testes**, sem Firebird real:
+- **162 testes**, sem Firebird real:
   - **Firebird simulado** (`src/demo.js`): registra toda SQL e transação, para provar que nada de escrita sai;
   - **gbak simulado** (`test/mock-gbak.js`): backup, restauração, falhas e atraso.
 - **Trava de somente leitura:** comandos recusados, transação somente leitura, `node-firebird` 0.x e 1.x+.
 - **Leitura do banco:** acentos, papéis das colunas (EAN em `REFERENCIA`), `OCTETS` recusado, banco sem tabela, itens sem descrição ignorados (também no estoque salvo).
 - **Busca:** acentos, EAN, zeros à esquerda, exclusão, filtros, coringa `*`, preço `>`/`<` e peso `>9kg`/`<500g` lido da descrição (com as opções desligadas também).
 - **Cache em disco:** ida e volta; CSV protegido.
-- **Descoberta (sem nenhum nome de fabricante):** rede antes do local, só `SMALL.FDB`, caminho no servidor pela estrutura de pastas deste computador e pelas pistas em outras unidades, `.ini` nas pastas de programa, gbak embutido em qualquer programa, unidade mapeada, `.ini` do compartilhamento, `SMALL.FDB` achado na pasta compartilhada (aberto só pelo Firebird do servidor), servidor de compartilhamento fora do ar e pasta travada, lista de pastas do `net view`, meta rede × este computador, outros `.FDB` quando não há `SMALL.FDB`, atalho `.lnk`, servidor fora do ar, senha errada.
+- **Descoberta (sem nenhum nome de fabricante):** rede antes do local, só `SMALL.FDB`, caminho no servidor pela estrutura de pastas deste computador e pelas pistas em outras unidades, `.ini` nas pastas de programa, gbak embutido em qualquer programa, unidade mapeada, `.ini` do compartilhamento, `SMALL.FDB` encontrado na pasta compartilhada (aberto só pelo Firebird do servidor), servidor de compartilhamento fora do ar e pasta travada, lista de pastas do `net view`, meta rede × este computador, outros `.FDB` quando não há `SMALL.FDB`, atalho `.lnk`, servidor fora do ar, senha errada.
 - **Instalação do Firebird:** 32 × 64 bits, versão do servidor escolhe o pacote (2.5 a 5.0), troca desinstala o antigo na mesma permissão, versão do gbak local, gbak incluído (ferramentas de administração), arquivo que não confere recusado, permissão do Windows negada, download com redirecionamento e erro.
 - **Versões:** Firebird daqui mais antigo que o do servidor → leitura instantânea e aviso para trocar.
 - **Motor:** auto-correção do endereço, `fbHostFixo`, dados salvos sem rede, item ao vivo na leitura direta e no Instantâneo (servidor fora do ar sem travar nem mostrar erro), código repetido na tabela, troca de modo, gbak ausente.
@@ -594,9 +596,9 @@ npm test
 - **Agenda da Cópia do banco:** uma vez ao dia no horário escolhido, nunca duas cópias seguidas (menos de 1 hora), cálculo do próximo horário e do último horário diário, volta para intervalos.
 - **Caminho no servidor:** servidor informado sem o caminho, troca de servidor apaga o caminho antigo; **seleção manual** sem nenhuma busca automática.
 - **Diagnóstico de preço:** leitura de argumentos, do caminho do banco (`SERVIDOR:C:\pasta\SMALL.FDB`) e de números (`25,90`, `1.234,56`), busca do produto por código (com ou sem zeros), código de barras ou nome sem acento, comparação das colunas numéricas com o preço informado (principal e reserva), relatório sem a senha e execução completa somente leitura.
-- **Registro de leituras e diagnóstico:** linha por produto aberto (ao vivo ou da lista, com o motivo, a idade do dado, a carga da lista, as colunas que mudaram, os cadastros repetidos e o texto lido pelo leitor), notas de abertura e de troca de modo ou banco, estoque salvo em disco como carga da lista, anel de 1000 linhas e prazo de 7 dias gravados em disco e retomados, linhas antigas apagadas (também no log do aplicativo, sem perder linhas gravadas ao mesmo tempo pelo vigia), disco indisponível e arquivo estragado sem travar, diagnóstico sem senhas, sem a pasta de dados e sem o nome do usuário do Windows, endereço curto da página de novo comentário, e a integração com o motor (releitura desligada, servidor fora do ar, código repetido). **Limpeza de instaladores antigos:** só arquivos de instalador e downloads incompletos com mais de 7 dias, só em pasta do aplicativo, nunca outros arquivos, subpastas ou atalhos, arquivo em uso não derruba a limpeza. **Retenção de 7 dias:** linhas antigas apagadas no registro de leituras e no log do aplicativo (inclusive o rotacionado), ao abrir, ao registrar e na conferência periódica; arquivo que fica vazio é apagado; linha gravada pelo vigia durante a poda nunca se perde.
+- **Registro de leituras e diagnóstico:** linha por produto aberto (ao vivo ou da lista, com o motivo, a idade do dado, a carga da lista, as colunas que mudaram, os cadastros repetidos e o texto lido pelo leitor), notas de abertura e de troca de modo ou banco, estoque salvo em disco como carga da lista, anel de 1000 linhas e prazo de 7 dias gravados em disco e retomados, linhas antigas apagadas (também no log do aplicativo, sem perder linhas gravadas ao mesmo tempo pelo vigia), disco indisponível e arquivo estragado sem travar, diagnóstico sem senhas, sem a pasta de dados e sem o nome do usuário do Windows em nenhuma seção (banco, situação, erros, leituras e log), senha curta mascarada só como palavra inteira, erros idênticos agrupados, gravação que falha sem perder a pendência, poda interrompida sem deixar arquivo temporário, a segunda cópia do aplicativo sem podar, nota da troca automática do banco, `alt=`/`venda=`, aviso da releitura que falha na Leitura direta, endereço curto da página de novo relato (issue), e a integração com o motor (releitura desligada, servidor fora do ar, código repetido). **Limpeza de instaladores antigos:** só arquivos de instalador e downloads incompletos com mais de 7 dias, só em pasta do aplicativo, nunca outros arquivos, subpastas ou atalhos, arquivo em uso não derruba a limpeza. **Retenção de 7 dias:** linhas antigas apagadas no registro de leituras e no log do aplicativo (inclusive o rotacionado), ao abrir, ao registrar e na conferência periódica; arquivo que fica vazio é apagado; linha gravada pelo vigia durante a poda nunca se perde.
 - **Atualizações:** instalação silenciosa (`/S --updated --force-run`) ou com todos os detalhes, o aplicativo é aberto depois do instalador, caminhos com aspas ou `%` recusados, comparação de versões (só maior), escolha do arquivo pela variante, arquitetura e tipo, frequência da verificação, servidor que pede para tentar mais tarde (403/429), sem internet e sem resposta (prazo), endereço sem HTTPS recusado, download conferido pelo SHA-256 (arquivo diferente apagado).
-- **Agenda persistente:** com o servidor desligado na hora da cópia diária, nova tentativa em minutos (não no dia seguinte) até concluir; cópia cancelada pelo tempo máximo tenta novamente em 30 minutos.
+- **Agenda persistente:** com o servidor desligado no horário da cópia diária, nova tentativa em minutos (não no dia seguinte) até concluir; cópia cancelada pelo tempo máximo tenta novamente em 30 minutos.
 - **Apagar o portátil (processos de verdade):** espera o aplicativo fechar antes de apagar, apaga o `.exe` e a pasta de dados, reconhece a pasta temporária do portátil, nunca mexe em pasta de outro programa.
 - **Vigia (processos de verdade):** reabre o aplicativo fechado à força (rápido, sem abrir duas vezes enquanto o novo grava o PID), espera o reinício avisado, encerra com a saída autorizada e com a persistência desligada, um vigia só.
 - **Abertura:** Instantâneo lê o banco ao abrir (estoque salvo há menos de 1 minuto não); cópia gbak salva em dia não toca no banco ao abrir; estimativa da cópia pela duração de cada etapa (também antes da primeira cópia da abertura).
@@ -626,7 +628,7 @@ npm test
 | `src/leituras.js`, `src/diagnostico.js` | Registro compacto de leituras (uma linha por produto aberto) e texto do diagnóstico para copiar ou enviar ao GitHub |
 | `src/vigia.js` | Persistência: reabre o aplicativo fechado sem a senha |
 | `src/demo.js` | Firebird simulado (testes e `--demo`) |
-| `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat` | Diagnóstico somente leitura de preço desatualizado: procura o banco sozinho (rede e depois este computador), compara com o banco que o aplicativo usa, mostra a idade do conteúdo, cadastros duplicados e em qual coluna está o preço novo |
+| `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat` | Diagnóstico somente leitura de preço desatualizado: procura o banco automaticamente (rede e depois este computador), compara com o banco que o aplicativo usa, mostra a idade do conteúdo, cadastros duplicados e em qual coluna está o preço novo |
 | `ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js` | Refazem as capturas de tela (aplicativo real em `--demo`) e as imagens de marca |
 | `docs/screenshots/`, `docs/branding/` | Capturas de tela, ícone, banner e prévia social do README |
 | `electron-builder.config.js` | Variantes moderna e legado do instalador |
@@ -641,7 +643,7 @@ npm test
 - **Só Windows.** Não há versão para Linux nem macOS. A versão **legado** atende o Windows 7, 8 e 8.1 e os computadores de 32 bits.
 - **Banco Firebird com tabela de produtos reconhecível.** O aplicativo lê a tabela de produtos pelo nome das colunas (código, descrição, código de barras ou referência, estoque, preço...). Um banco com nomes muito diferentes pode exigir ajuste; o log (*Configurações → Diagnóstico*) mostra quais colunas foram lidas.
 - **O que o caixa ainda não gravou não aparece.** A leitura vê apenas o que já foi gravado no banco (uma venda em andamento só entra depois de concluída).
-- **A lista tem a idade da última leitura.** No **Instantâneo** e na **Cópia do banco**, a lista mostra o estoque do último intervalo (padrão 3 horas; *Atualizar*/F5 a qualquer momento). O produto aberto é relido na hora no **Instantâneo** e na **Leitura direta**; na **Cópia do banco**, o valor é o da cópia.
+- **A lista tem a idade da última leitura.** No **Instantâneo** e na **Cópia do banco**, a lista mostra o estoque do último intervalo (padrão 3 horas; *Atualizar*/F5 a qualquer momento). O produto aberto é relido naquele instante no **Instantâneo** e na **Leitura direta**; na **Cópia do banco**, o valor é o da cópia.
 - **Sem leitor por câmera.** Só leitores de código de barras no modo teclado. Um QR Code só é reconhecido quando contém exatamente o código, o EAN ou a referência do produto.
 - **Cadastros sem descrição ficam de fora**, pois não identificam o produto (o log registra quantos foram ignorados).
 - **Sem assinatura digital.** O Windows pode mostrar o aviso "O Windows protegeu o computador" na primeira execução (veja a [instalação](#instalacao)).
@@ -668,9 +670,9 @@ npm test
 | A busca não aceita `*`, `>` ou `>9kg` | *Configurações → Consulta*: ative **Busca com coringa** e **Filtro de preço e de peso na busca** |
 | "Versão do Firebird local incompatível" / Firebird daqui mais antigo | O aplicativo mostra as duas versões em *Banco de dados* e oferece **Trocar o Firebird deste computador** pela versão do servidor (com confirmação). Enquanto isso, usa a leitura instantânea |
 | Tela preta ou piscando | Desmarque **Aceleração gráfica** ou abra com `--sem-gpu` |
-| Preço antigo mesmo com o selo *Ao vivo* | O aplicativo leu o banco na hora, então o preço novo está em outra coluna ou o banco lido é uma cópia antiga. Veja primeiro *Configurações → Diagnóstico → Leituras recentes* (banco e coluna de preço lidos) e use **Copiar o diagnóstico** ou **Enviar ao GitHub** para mostrar o resultado. Para uma investigação mais detalhada, com o Node.js 20 ou posterior, baixe o projeto (*Code → Download ZIP* no GitHub), extraia e abra `ferramentas\descobrir-preco.bat`; informe o caminho do banco (`SERVIDOR:C:\pasta\SMALL.FDB`; só Enter procura o banco sozinho: primeiro na rede, depois neste computador), a porta, o administrador e a senha (Enter usa o padrão do Firebird: 3050, `SYSDBA`, `masterkey`), o código, o código de barras ou o nome de um produto, o preço novo e, se quiser, o preço que o aplicativo mostra hoje. O arquivo `relatorio-preco.txt` (sem a senha do banco, somente leitura) compara o banco lido com o banco configurado no aplicativo (rode no computador do quiosque), mostra a data mais recente do conteúdo, cadastros duplicados do mesmo produto e a coluna que tem o preço novo |
-| Estoque ou preço desatualizado | Confira o horário em **Atualizado em…**, no topo. Na **Cópia do banco**, a lista mostra a última cópia (o produto aberto também); no **Instantâneo**, a lista é a do último intervalo, mas o **produto aberto é relido na hora** (selo *Ao vivo*, com a opção *Ao abrir um produto, reler estoque e preço ao vivo* ligada) e o aplicativo também lê o banco ao ser aberto. Use **Atualizar**/F5 ou reduza o intervalo em *Configurações → Consulta* (o Instantâneo é leve; 15 a 30 minutos funcionam bem). Sem o selo *Ao vivo*, o servidor não respondeu: o valor é o da última leitura. Persistindo, abra o produto e veja a linha em *Configurações → Diagnóstico → Leituras recentes*: `via=vivo` é o valor relido do banco naquele instante; `via=lista` traz o motivo de não ter sido relido. O log traz a linha "Estoque carregado" com as colunas lidas para estoque e preço |
-| Demora para abrir | Use o **instalador** (a versão portátil descompacta o aplicativo inteiro a cada abertura). O estoque salvo aparece na hora e a atualização vem logo em seguida (uma leitura leve); antivírus examinando o aplicativo também atrasa — adicione a pasta do aplicativo às exceções |
+| Preço antigo mesmo com o selo *Ao vivo* | O aplicativo leu o banco naquele instante, então o preço novo está em outra coluna ou o banco lido é uma cópia antiga. Veja primeiro *Configurações → Diagnóstico → Leituras recentes* (banco e coluna de preço lidos) e use **Copiar o diagnóstico** ou **Enviar ao GitHub** para mostrar o resultado. Para uma investigação mais detalhada, com o Node.js 20 ou posterior, baixe o projeto (*Code → Download ZIP* no GitHub), extraia e abra `ferramentas\descobrir-preco.bat`; informe o caminho do banco (`SERVIDOR:C:\pasta\SMALL.FDB`; só Enter procura o banco automaticamente: primeiro na rede, depois neste computador), a porta, o administrador e a senha (Enter usa o padrão do Firebird: 3050, `SYSDBA`, `masterkey`), o código, o código de barras ou o nome de um produto, o preço novo e, se quiser, o preço que o aplicativo mostra hoje. O arquivo `relatorio-preco.txt` (sem a senha do banco, somente leitura) compara o banco lido com o banco configurado no aplicativo (rode no computador do quiosque), mostra a data mais recente do conteúdo, cadastros duplicados do mesmo produto e a coluna que tem o preço novo |
+| Estoque ou preço desatualizado | Confira o horário em **Atualizado em…**, no topo. Na **Cópia do banco**, a lista mostra a última cópia (o produto aberto também); no **Instantâneo**, a lista é a do último intervalo, mas o **produto aberto é relido naquele instante** (selo *Ao vivo*, com a opção *Ao abrir um produto, reler estoque e preço ao vivo* ligada) e o aplicativo também lê o banco ao ser aberto. Use **Atualizar**/F5 ou reduza o intervalo em *Configurações → Consulta* (o Instantâneo é leve; 15 a 30 minutos funcionam bem). Sem o selo *Ao vivo*, o servidor não respondeu: o valor é o da última leitura. Persistindo, abra o produto e veja a linha em *Configurações → Diagnóstico → Leituras recentes*: `via=vivo` é o valor relido do banco naquele instante; `via=lista` traz o motivo de não ter sido relido. O log traz a linha "Estoque carregado" com as colunas lidas para estoque e preço |
+| Demora para abrir | Use o **instalador** (a versão portátil descompacta o aplicativo inteiro a cada abertura). O estoque salvo aparece imediatamente e a atualização vem logo em seguida (uma leitura leve); antivírus examinando o aplicativo também atrasa — adicione a pasta do aplicativo às exceções |
 | Fechou logo ao abrir (PC antigo) | Abra novamente (com a persistência, ele é reaberto automaticamente): a abertura seguinte vem sem aceleração gráfica automaticamente. Se acontecer sempre, desmarque **Aceleração gráfica** |
 | Windows 7/8 ou 32 bits não abre | Use a versão **legado** |
 | Como fechar o aplicativo? | **Ctrl+Shift+Q** e a senha do administrador |

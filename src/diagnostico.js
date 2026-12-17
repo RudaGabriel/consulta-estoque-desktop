@@ -5,7 +5,7 @@
  * @author Ruda Gabriel
  * @description Monta o diagnóstico de leitura em texto (aplicativo, modo e banco, estoque em memória,
  *              colunas lidas, leituras recentes e linhas úteis do log) para o administrador copiar ou
- *              enviar ao GitHub, e o endereço da página de novo comentário (issue) do projeto.
+ *              enviar ao GitHub, e o endereço da página de novo relato (issue) do projeto.
  *              Funções puras: não leem arquivos nem a rede. Nunca inclui senhas (a do Firebird e a
  *              do administrador nem entram na seleção de campos; qualquer trecho parecido no log é
  *              coberto) nem a pasta de dados (traz o nome do usuário do Windows).
@@ -20,7 +20,7 @@ const REPOSITORIO = "RudaGabriel/consulta-estoque-desktop";
 const MAX_LINHAS_LEITURAS = 40;
 const MAX_LINHAS_LOG = 25;
 const MAX_LINHA_LOG = 220;
-// Linhas do log que ajudam a achar o erro (o resto é ruído).
+// Linhas do log que ajudam a localizar o erro (o resto é ruído).
 const LOG_UTIL = /\[BUSCA\]|\[ERRO\]|\[AVISO\]|Estoque carregado|Banco encontrado|iniciado|Configuração salva/;
 
 const p2 = n => String(n).padStart(2, "0");
@@ -45,20 +45,30 @@ function haQuanto(quando, agora) {
     return h < 48 ? "há " + h + " h" : "há " + Math.round(h / 24) + " dias";
 }
 
-/** Troca por "***" qualquer senha conhecida e trechos "fbPass: ..." / "senhaAdmin: ..." de uma linha. */
+const escaparRegex = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Troca por "***" qualquer senha conhecida e trechos "fbPass: ..." / "senhaAdmin: ..." do texto.
+ * Senha com 8 caracteres ou mais é trocada em qualquer lugar; as mais curtas (4 a 7) só quando
+ * aparecem como palavra inteira, para não transformar pedaços de códigos e datas em "***" (o que
+ * permitiria deduzir a senha). Senha com menos de 4 caracteres não é procurada no texto: só o
+ * trecho "fbPass: ..." é coberto (a senha nunca é gravada no log nem entra na seleção de campos).
+ */
 function semSegredos(texto, segredos) {
     let t = String(texto == null ? "" : texto);
     t = t.replace(/("?(?:fbPass|senhaAdmin|password|senha)"?\s*[:=]\s*)("[^"]*"|[^\s,;}|]+)/gi, '$1"***"');
     (Array.isArray(segredos) ? segredos : []).forEach(s => {
         const v = String(s == null ? "" : s);
-        if (v.length >= 3) t = t.split(v).join("***");
+        if (v.length >= 8) t = t.split(v).join("***");
+        else if (v.length >= 4) t = t.replace(new RegExp("(^|[^A-Za-z0-9_])" + escaparRegex(v) + "(?![A-Za-z0-9_])", "g"), "$1***");
     });
     return t;
 }
 
 /**
- * Tira de uma linha do log o que identifica a pessoa: o trecho "Dados em <pasta>" (a pasta de dados
+ * Tira de uma linha o que identifica a pessoa: o trecho "Dados em <pasta>" (a pasta de dados
  * fica no perfil do usuário do Windows) e o nome do usuário em qualquer caminho de perfil.
+ * Vale para UMA linha (o primeiro filtro corta até o fim dela).
  */
 function semCaminhoPessoal(texto) {
     return String(texto == null ? "" : texto)
@@ -93,7 +103,7 @@ function montarDiagnostico(d) {
     L.push("   Modo: " + nomeDoModo(cfg) + (st.metodoEfetivo ? " (leitura efetiva: " + st.metodoEfetivo + ")" : ""));
     if (st.fonte) L.push("   Banco: " + st.fonte.host + ":" + (cfg.fbPorta || 3050) + " " + st.fonte.caminho + " | Usuário do Firebird: " + (cfg.fbUser || "?"));
     else L.push("   Banco: (nenhum configurado)");
-    L.push("   Endereço achado automaticamente: " + sim(cfg.fbHostAuto) + " | Servidor fixo: " + sim(cfg.fbHostFixo) + " | Meta da busca: " + (cfg.metaBusca || "rede"));
+    L.push("   Endereço encontrado automaticamente: " + sim(cfg.fbHostAuto) + " | Servidor fixo: " + sim(cfg.fbHostFixo) + " | Meta da busca: " + (cfg.metaBusca || "rede"));
     L.push("   Reler o produto ao abrir: " + sim(cfg.diretoItemAoVivo) + " | Intervalo: " + (cfg.modo === "direto" ? (cfg.diretoRecarregarSeg || "?") + " s" : (cfg.copiaACadaMin || "?") + " min"));
     if (st.firebird && (st.firebird.servidor || st.firebird.local)) L.push("   Firebird do servidor: " + (st.firebird.servidor || "?") + " | deste computador: " + (st.firebird.local || "não instalado"));
     L.push("");
@@ -113,7 +123,7 @@ function montarDiagnostico(d) {
     L.push("5. LEITURAS RECENTES (desde a abertura: " + (r.total || 0) + " | ao vivo: " + (r.vivo || 0) + " | da lista: " + (r.lista || 0) + " | erros: " + (r.erros || 0) + ")");
     L.push("   via=vivo: valor relido do banco naquele instante; via=lista: valor da última leitura (o motivo vem entre parênteses).");
     L.push("   lista=#N: carga da lista usada (veja a linha \"lista #N\"); mudou=: colunas que diferiam entre a lista e o banco; rep=: cadastros com o mesmo código;");
-    L.push("   q=: texto lido pelo leitor; alt= e venda=: datas do cadastro; idade=: há quanto tempo a lista foi lida.");
+    L.push("   q=: texto lido pelo leitor; alt= e venda=: datas do cadastro, como o banco as entrega; idade=: há quanto tempo a lista foi lida.");
     L.push("   O registro guarda no máximo 7 dias (as últimas 1000 leituras); aqui constam as 40 mais recentes.");
     const leit = (Array.isArray(x.leituras) ? x.leituras : []).slice(-MAX_LINHAS_LEITURAS);
     if (!leit.length) L.push("   Nenhuma leitura registrada.");
@@ -122,12 +132,14 @@ function montarDiagnostico(d) {
     L.push("6. LOG (linhas úteis)");
     const log = (Array.isArray(x.log) ? x.log : []).filter(l => LOG_UTIL.test(String(l))).slice(-MAX_LINHAS_LOG);
     if (!log.length) L.push("   Nenhuma linha.");
-    log.forEach(l => L.push("   " + semCaminhoPessoal(l).slice(0, MAX_LINHA_LOG)));
-    return semSegredos(L.join("\r\n") + "\r\n", x.segredos);
+    log.forEach(l => L.push("   " + String(l).slice(0, MAX_LINHA_LOG)));
+    // Todas as linhas (banco, situação, último erro, leituras e log) passam pelos dois filtros:
+    // um .FDB em C:\Users\<nome>\... não pode expor o nome do usuário do Windows.
+    return semSegredos(L.join("\r\n").split(/\r?\n/).map(semCaminhoPessoal).join("\r\n") + "\r\n", x.segredos);
 }
 
 /**
- * Página de novo comentário (issue) do projeto. O endereço leva só um modelo curto (o diagnóstico
+ * Página de novo relato (issue) do projeto. O endereço leva só um modelo curto (o diagnóstico
  * completo vai para a área de transferência, para o endereço não passar de ~2 mil caracteres, o
  * limite que alguns navegadores e o Windows aceitam). Devolve { titulo, corpo, url }.
  */

@@ -12,7 +12,8 @@
  *              vier primeiro; cerca de 170 KB, no máximo 300 KB), em memória e no arquivo
  *              leituras.log da pasta de dados, gravado no máximo a cada 8 segundos. As linhas
  *              mais antigas que 7 dias são apagadas ao abrir, ao registrar e a cada 6 horas.
- *              Nunca recebe nem grava senhas e nunca lança erro.
+ *              Erros idênticos em sequência (servidor fora do ar) ocupam uma linha só, com o
+ *              contador "(×N, última ...)". Nunca recebe nem grava senhas e nunca lança erro.
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
@@ -72,7 +73,7 @@ function nomesMudados(lista) {
  *   item  { codigo, barras, referencia, descricao, preco, qtd, precoLista, qtdLista (só se diferentes
  *           dos da lista), via ("vivo"|"lista"), motivo, lista (nº da carga da lista), modo,
  *           idadeMin, mudou[] (nomes das colunas que diferiam), rep, repBarras (cadastros com o
- *           mesmo código / código de barras), alterado, ultVenda, q, achados, ms }
+ *           mesmo código / código de barras), alterado, ultVenda, q, encontrados, ms }
  *   lista { seq, itens, origem, tabela, banco, precoColuna, carregadoEm, ignorados, ms }
  *   erro  { mensagem }
  *   outro { mensagem }
@@ -100,7 +101,7 @@ function formatarLinha(ev, quandoData) {
         if (finito(e.repBarras) && e.repBarras > 1) p.push("repBarras=" + Math.round(e.repBarras));
         if (e.alterado) p.push("alt=" + limpar(e.alterado, 16));
         if (e.ultVenda) p.push("venda=" + limpar(e.ultVenda, 10));
-        if (e.q) p.push("q=" + aspas(e.q, 30) + (finito(e.achados) ? " achados=" + Math.round(e.achados) : ""));
+        if (e.q) p.push("q=" + aspas(e.q, 30) + (finito(e.encontrados) ? " encontrados=" + Math.round(e.encontrados) : ""));
         if (finito(e.ms)) p.push("ms=" + Math.max(0, Math.round(e.ms)));
         corpo = p.join(" ");
     } else if (e.tipo === "lista") {
@@ -172,6 +173,7 @@ function criarLeituras(pasta, opcoes) {
 
     // Retoma as linhas do uso anterior (o quiosque reabre todo dia), já sem as de mais de 7 dias.
     if (arquivo) {
+        try { fs.unlinkSync(arquivo + ".tmp"); } catch (_) {}      // sobra de uma gravação interrompida
         try {
             const c = corte();
             const lidas = fs.readFileSync(arquivo, "utf8").split(/\r?\n/).map(l => limpar(l, MAX_CARACTERES)).filter(Boolean);
@@ -191,26 +193,50 @@ function criarLeituras(pasta, opcoes) {
     function gravar() {
         if (timer) { clearTimeout(timer); timer = null; }
         if (!arquivo || !sujo) return;
-        sujo = false;
+        const tmp = arquivo + ".tmp";
         try {
-            if (!linhas.length) { try { fs.unlinkSync(arquivo); } catch (_) {} return; }   // nada a guardar: sem arquivo
+            if (!linhas.length) { try { fs.unlinkSync(arquivo); } catch (_) {} sujo = false; return; }   // nada a guardar: sem arquivo
             const texto = linhas.join("\r\n") + "\r\n";
             fs.mkdirSync(pasta, { recursive: true });
-            const tmp = arquivo + ".tmp";
             fs.writeFileSync(tmp, texto, "utf8");
             try { fs.renameSync(tmp, arquivo); }
             catch (_) { fs.writeFileSync(arquivo, texto, "utf8"); try { fs.unlinkSync(tmp); } catch (__) {} }
-        } catch (_) { /* disco cheio ou sem permissão: o registro em memória continua */ }
+            sujo = false;
+        } catch (_) {
+            // Disco cheio ou sem permissão: o registro em memória continua, a marca de pendência fica
+            // (a próxima leitura registrada e o encerramento tentam gravar novamente) e o temporário sai.
+            try { fs.unlinkSync(tmp); } catch (__) {}
+        }
+    }
+
+    /**
+     * Erro idêntico ao da última linha (ex.: servidor fora do ar, repetido a cada 30 s a 10 min):
+     * em vez de encher o registro, a mesma linha ganha "(×N, última <data e hora>)".
+     */
+    let ultimoErro = null;          // { msg, base, linha, n }
+    function juntarErro(e, quandoEv) {
+        const msg = limpar(e.mensagem, 200);
+        if (!ultimoErro || ultimoErro.msg !== msg || !linhas.length || linhas[linhas.length - 1] !== ultimoErro.linha) return false;
+        ultimoErro.n++;
+        const sufixo = " (×" + ultimoErro.n + ", última " + quando(quandoEv) + ")";
+        const nova = limpar(ultimoErro.base, MAX_CARACTERES - sufixo.length) + sufixo;
+        linhas[linhas.length - 1] = nova;     // o instante em `tempos` continua o da primeira ocorrência
+        ultimoErro.linha = nova;
+        return true;
     }
 
     function registrar(ev) {
         try {
             const e = ev && typeof ev === "object" ? ev : {};
             const quandoEv = agora();
-            linhas.push(formatarLinha(e, quandoEv));
-            tempos.push(quandoEv.getTime());
-            if (linhas.length > max) { linhas.splice(0, linhas.length - max); tempos.splice(0, tempos.length - max); }
-            if (tempos[0] < corte()) podar();
+            if (!(e.tipo === "erro" && juntarErro(e, quandoEv))) {
+                const linha = formatarLinha(e, quandoEv);
+                linhas.push(linha);
+                tempos.push(quandoEv.getTime());
+                ultimoErro = e.tipo === "erro" ? { msg: limpar(e.mensagem, 200), base: linha, linha, n: 1 } : null;
+                if (linhas.length > max) { linhas.splice(0, linhas.length - max); tempos.splice(0, tempos.length - max); }
+                if (tempos[0] < corte()) podar();
+            }
             contagem.total++;
             if (e.tipo === "item") contagem[e.via === "vivo" ? "vivo" : "lista"]++;
             if (e.tipo === "erro") contagem.erros++;
