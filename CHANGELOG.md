@@ -29,7 +29,7 @@ Versões em uso hoje:
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
 | [`gerar-instalador.bat`](#gerar-instaladorbat) | 1.0.0 |
 | [`ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`](#ferramentas) | 1.0.0 |
-| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.1.0 |
+| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.2.0 |
 | [`.github/workflows/build.yml`](#githubworkflowsbuildyml) | 1.4.2 |
 
 ---
@@ -717,6 +717,17 @@ Ferramentas de quem mantém o código (não entram no instalador): refazem as im
 ## `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`
 
 Diagnóstico de preço desatualizado, somente leitura: usa a conexão blindada do aplicativo (`src/firebird.js`) e não grava nada no banco nem exibe a senha do Firebird.
+
+### 1.2.0 — 2026-12-16
+
+**Busca automática do banco, padrões do Firebird e comparação com o banco do aplicativo.**
+- **Enter no caminho do banco** procura o banco sozinho, com o mesmo método do aplicativo: primeiro na rede, depois neste computador (disco, pastas compartilhadas e rede, com prazos). Cada candidato é aberto só para leitura; o relatório lista os bancos testados.
+- **Porta, administrador e senha** em branco usam os padrões do Firebird (3050, `SYSDBA` e `masterkey`). O `.bat` passa as respostas por variáveis (`DP_CAMINHO`, `DP_PORTA`, `DP_USUARIO`, `DP_SENHA`, `DP_PRODUTO`, `DP_PRECO`, `DP_PRECO_ANTIGO`, `DP_CONFIG`), sem problemas com aspas e sem a senha na linha de comando.
+- **Banco do aplicativo:** o `config.json` é procurado na pasta de dados de todos os usuários do Windows e na pasta `ConsultaEstoque-dados` da versão portátil. Se o endereço do banco configurado for outro, o mesmo produto é lido também nele (com o acesso do próprio aplicativo) e o relatório compara os dois preços. Sem o `config.json`, o relatório não mostra mais o modo padrão como se fosse o do aplicativo.
+- **Preço que o aplicativo mostra** (`--preco-antigo`, opcional): o relatório diz em que coluna ou cadastro esse valor existe, ou que ele não existe no banco lido.
+- **Cadastros parecidos:** lista outros cadastros com o mesmo código de barras ou a mesma descrição, com preço e situação.
+- Relatório com **resumo** no topo (9 seções).
+- 14 testes novos em `test/descobrir-preco.test.js` (30 no total).
 
 ### 1.1.0 — 2026-12-16
 

@@ -2,13 +2,15 @@
 setlocal
 chcp 65001 >nul
 :: =====================================================================
-::  descobrir-preco.bat                                          v1.1.0
+::  descobrir-preco.bat                                          v1.2.0
 ::  Autor: Ruda Gabriel
-::  Diagnostico de preco desatualizado (SOMENTE LEITURA): pergunta o
-::  caminho do banco, o produto (codigo, codigo de barras ou nome) e o
-::  preco novo, le o banco e gera o arquivo relatorio-preco.txt na pasta
-::  do projeto. Precisa do Node.js 20 ou mais novo (e de internet na 1a
-::  vez, para instalar o driver do Firebird).
+::  Diagnostico de preco desatualizado (SOMENTE LEITURA): procura o
+::  banco (Enter = busca automatica: primeiro na rede, depois neste
+::  computador), pergunta o produto (codigo, codigo de barras ou nome)
+::  e o preco, le o banco e gera o arquivo relatorio-preco.txt na pasta
+::  do projeto. Porta, administrador e senha em branco usam o padrao
+::  do Firebird (3050, SYSDBA e masterkey). Precisa do Node.js 20 ou
+::  mais novo (e de internet na 1a vez, para instalar o driver).
 :: =====================================================================
 cd /d "%~dp0.."
 where node >nul 2>nul
@@ -27,22 +29,28 @@ if not exist "node_modules\node-firebird" (
   )
 )
 echo.
-set "CAMINHO="
-set "PRODUTO="
-set "PRECO="
+set "DP_CAMINHO="
+set "DP_PORTA="
+set "DP_USUARIO="
+set "DP_SENHA="
+set "DP_PRODUTO="
+set "DP_PRECO="
+set "DP_PRECO_ANTIGO="
 echo 1) Caminho do banco, no formato SERVIDOR:C:\pasta\SMALL.FDB
-echo    (apenas Enter = usar o banco que o aplicativo ja usa)
-set /p "CAMINHO=Caminho do banco: "
+echo    Apenas Enter = procurar o banco sozinho: primeiro na rede e depois neste computador
+echo    ^(pode levar alguns minutos^).
+set /p "DP_CAMINHO=Caminho do banco: "
 echo.
-set /p "PRODUTO=2) Codigo, codigo de barras ou nome do produto: "
-set /p "PRECO=3) Preco novo do produto (exemplo 25,90): "
-set "CAMINHO=%CAMINHO:"=%"
-set "PRODUTO=%PRODUTO:"=%"
-set "PRECO=%PRECO:"=%"
-set "ARGCAMINHO="
-if defined CAMINHO set ARGCAMINHO=--caminho "%CAMINHO%"
+echo 2) Porta, administrador e senha do Firebird. Apenas Enter = padrao.
+set /p "DP_PORTA=   Porta (Enter = 3050): "
+set /p "DP_USUARIO=   Administrador (Enter = SYSDBA): "
+set /p "DP_SENHA=   Senha (Enter = masterkey; aparece na tela ao digitar): "
 echo.
-node "ferramentas\descobrir-preco.js" %ARGCAMINHO% --produto "%PRODUTO%" --preco "%PRECO%"
+set /p "DP_PRODUTO=3) Codigo, codigo de barras ou nome do produto: "
+set /p "DP_PRECO=4) Preco correto (o novo) do produto, exemplo 25,90: "
+set /p "DP_PRECO_ANTIGO=5) Preco que o aplicativo mostra hoje (Enter = pular): "
+echo.
+node "ferramentas\descobrir-preco.js"
 echo.
 echo O relatorio ficou em: %CD%\relatorio-preco.txt
 echo Envie esse arquivo a quem mantem o aplicativo.
