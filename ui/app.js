@@ -1,6 +1,6 @@
 /**
  * app.js — Consulta Estoque (tela)
- * @version 1.9.0
+ * @version 1.10.0
  * @author Ruda Gabriel
  * @description Tela de consulta de preço e estoque, com suporte a leitores de
  *              código de barras USB/Bluetooth em modo teclado (que "digitam" o
@@ -10,11 +10,8 @@
  *              Compatível com o Chromium 108 (versão para Windows 7/8).
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.9.0 — Aba pública "Atualizações": situação, "Verificar agora", frequência da
- *           verificação automática (salva sem senha) e "Baixar e instalar" (com a senha
- *           e confirmação). Instalação automática, silenciosa (sem janelas, reabre o
- *           aplicativo) ou com todos os detalhes. Versão nova: só uma marca discreta ao
- *           lado da versão — a tela pública nunca é interrompida.
+ *   1.10.0 — Aba Diagnóstico: "Leituras recentes" (log de leitura compacto), "Copiar o
+ *            diagnóstico" e "Enviar ao GitHub" (com confirmação e a senha do administrador).
  */
 (function () {
     "use strict";
@@ -145,7 +142,7 @@
     });
     window.addEventListener("focus", function () { focarBusca(false); });
     // Foco perdido na tela principal (num filtro, num detalhe do cartão...): 30 s
-    // depois da última ação ele volta para a busca — e confere de novo a cada 30 s.
+    // depois da última ação ele volta para a busca — e confere novamente a cada 30 s.
     function agendarFoco() {
         clearTimeout(estado.timerFoco);
         estado.timerFoco = setTimeout(function () {
@@ -417,7 +414,7 @@
         var carregando = !s.erro && s.estado !== "erro";
         v.classList.toggle("carregando", carregando);
         $("vazioTitulo").textContent = carregando ? (s.procurando ? "Procurando o banco de dados..." : "Carregando o estoque...") : "Não foi possível carregar o estoque";
-        $("vazioTexto").textContent = carregando ? "Na primeira vez pode levar alguns instantes. Depois o estoque fica salvo neste computador e aparece na hora." : (s.erro || s.mensagem || "");
+        $("vazioTexto").textContent = carregando ? "Na primeira vez pode levar alguns instantes. Depois o estoque fica salvo neste computador e aparece imediatamente." : (s.erro || s.mensagem || "");
         $("bVazioProcurar").hidden = carregando;
         $("bVazioTentar").hidden = carregando;
         $("bVazioOutros").hidden = carregando || !s.buscaSemSmall;
@@ -567,6 +564,14 @@
             "<br><b>Sistema:</b> " + esc(i.sistema) + "<br><b>Electron</b> " + esc(i.electron) + " · <b>Chromium</b> " + esc(i.chrome) + " · <b>Node</b> " + esc(i.node) +
             "<br><b>Pasta de dados:</b> " + esc(i.pastaDados);
         try { var linhas = await api.log(); $("log").textContent = (linhas || []).slice(-250).join("\n"); $("log").scrollTop = 1e9; } catch (_) {}
+        await carregarLeituras();
+    }
+    async function carregarLeituras() {
+        try {
+            var l = await api.leituras();
+            $("leituras").textContent = Array.isArray(l) && l.length ? l.join("\n") : "Nenhuma leitura registrada ainda. Abra um produto para ver a linha aqui.";
+            $("leituras").scrollTop = 1e9;
+        } catch (_) { $("leituras").textContent = "Não foi possível ler o registro de leituras."; }
     }
 
     function marcarModo() {
@@ -1155,7 +1160,7 @@
     /**
      * Atualizar/F5. No Instantâneo e na Cópia do banco, a atualização só sai depois
      * de confirmada (a cópia gbak pesa no servidor do caixa e leva minutos); a
-     * Leitura direta atualiza na hora.
+     * Leitura direta atualiza imediatamente.
      */
     async function atualizarAgora() {
         var s = estado.status || {};
@@ -1284,6 +1289,31 @@
         } finally { $("bProcurar").disabled = false; }
     });
     $("bCancelarCopia").addEventListener("click", function () { api.cancelarCopia(); toast("Cópia cancelada."); });
+    $("bAtualizarDiag").addEventListener("click", async function () { await carregarLeituras(); toast("Leituras recarregadas."); });
+    $("bCopiarDiag").addEventListener("click", async function () {
+        try {
+            var r = await api.copiarDiagnostico();
+            toast(r && r.ok ? "Diagnóstico copiado (" + r.caracteres + " caracteres)." : ((r && r.mensagem) || "Não foi possível copiar."), 4000);
+        } catch (_) { toast("Não foi possível copiar."); }
+    });
+    $("bEnviarDiag").addEventListener("click", async function () {
+        // A aba Diagnóstico é pública (não tem campo de senha): a senha é pedida em uma janela, só se houver.
+        if (!(await garantirAdmin("Digite a senha do administrador para enviar o diagnóstico."))) return;
+        var ok = await perguntar({
+            titulo: "Enviar o diagnóstico ao GitHub",
+            texto: "O aplicativo copia o diagnóstico e abre, no navegador, a página de novo relato (issue) do projeto. O texto traz o endereço do servidor e o caminho do banco, os produtos lidos e o registro recente, mas nenhuma senha. Cole o texto (Ctrl+V), confira e envie. Nada é enviado automaticamente.",
+            ok: "Copiar e abrir o GitHub", cancelar: "Cancelar"
+        });
+        if (!ok) return;
+        $("bEnviarDiag").disabled = true;
+        try {
+            var r = await api.enviarDiagnostico();
+            if (r && r.precisaSenha) { await atualizarAdmin(); toast("Digite a senha do administrador e tente novamente.", 5000); return; }
+            if (r && r.ok) toast(r.demonstracao ? "Diagnóstico copiado. Modo demonstração: o navegador não foi aberto." : "Diagnóstico copiado. Cole-o (Ctrl+V) na página do GitHub, confira e envie.", 7000);
+            else toast((r && r.mensagem) || "Não foi possível enviar.", 7000);
+        } catch (_) { toast("Não foi possível enviar."); }
+        finally { $("bEnviarDiag").disabled = false; }
+    });
     $("bCopiarLog").addEventListener("click", function () {
         try { navigator.clipboard.writeText($("log").textContent).then(function () { toast("Log copiado."); }, function () { toast("Não foi possível copiar."); }); }
         catch (_) { toast("Não foi possível copiar."); }

@@ -1,12 +1,12 @@
 <!doctype html>
 <!--
   index.html — Consulta Estoque (tela)
-  @version 1.7.0
+  @version 1.8.0
   @author Ruda Gabriel
   @changelog
     (Histórico completo das versões: CHANGELOG.md no repositório.)
-    1.7.0 — Aba pública "Atualizações": verificar agora, frequência da verificação
-            automática e "Baixar e instalar" (com a senha); marca discreta de versão nova.
+    1.8.0 — Aba Diagnóstico: leituras recentes (log de leitura compacto), "Copiar o
+            diagnóstico" e "Enviar ao GitHub".
 -->
 <html lang="pt-BR">
 <head>
@@ -320,6 +320,16 @@
 
     <section data-pagina="diag" hidden>
       <div class="caixa-info" id="infoApp"></div>
+      <h3 class="sub">Leituras recentes</h3>
+      <p class="dica">Cada produto aberto no cartão e cada carga da lista ficam em uma linha (as últimas 1000 e no máximo 7 dias, cerca de 170 KB). <b>via=vivo</b>: o valor foi relido do banco naquele instante. <b>via=lista</b>: o valor veio da última leitura, e o motivo aparece entre parênteses. Também constam o código e o código de barras, o valor que a lista tinha, <b>lista=#N</b> (a carga da lista usada), <b>mudou=</b> (colunas que diferiam entre a lista e o banco), <b>rep=</b> (cadastros repetidos), <b>q=</b> (texto lido pelo leitor) e as datas do cadastro.</p>
+      <pre id="leituras" class="log log-leituras"></pre>
+      <div class="botoes">
+        <button class="btn" id="bCopiarDiag" type="button">Copiar o diagnóstico</button>
+        <button class="btn" id="bEnviarDiag" type="button">Enviar ao GitHub</button>
+        <button class="btn" id="bAtualizarDiag" type="button">Recarregar as leituras</button>
+      </div>
+      <p class="dica">O diagnóstico traz a versão, o modo, o endereço do servidor e o caminho do banco, as colunas lidas, as leituras recentes e o registro do aplicativo. Nenhuma senha é incluída. <b>Enviar ao GitHub</b> copia o texto e abre a página de novo relato (issue) do projeto: cole o texto (Ctrl+V), confira e envie. Nada é enviado automaticamente.</p>
+      <h3 class="sub">Registro do aplicativo</h3>
       <div class="botoes">
         <button class="btn" id="bCopiarLog" type="button">Copiar o log</button>
       </div>
