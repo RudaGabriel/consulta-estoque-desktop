@@ -1,7 +1,7 @@
 "use strict";
 /**
  * main.js
- * @version 1.6.0
+ * @version 1.7.0
  * @author Ruda Gabriel
  * @description Processo principal do Consulta Estoque (Electron): janela em
  *              modo quiosque, senha do administrador, módulo de persistência
@@ -17,20 +17,20 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.6.0 — Atualizações do aplicativo: verificação automática (diária, semanal, mensal
- *           ou nunca) e manual (no máximo uma por minuto), livres; baixar e instalar
- *           exige a senha (SHA-256 conferido; saída autorizada antes do instalador).
- *           Instalação automática silenciosa (sem janelas, reabre o aplicativo) ou com
- *           todos os detalhes; se a instalação for cancelada ou a permissão do Windows for negada, a versão atual volta a abrir.
+ *   1.7.0 — Log de leitura compacto (leituras.log) e diagnóstico de leitura: o administrador
+ *           copia o diagnóstico ou o envia ao GitHub (copia o texto e abre a página de novo
+ *           comentário do projeto no navegador; nada é enviado automaticamente).
  */
 
-const { app, BrowserWindow, ipcMain, dialog, shell, screen, powerSaveBlocker } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, screen, powerSaveBlocker, clipboard } = require("electron");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const cp = require("child_process");
 const Config = require("./src/config.js");
 const { criarRegistro } = require("./src/registro.js");
+const Leituras = require("./src/leituras.js");
+const Diagnostico = require("./src/diagnostico.js");
 const { criarMotor } = require("./src/motor.js");
 const FB = require("./src/firebird.js");
 const InstalarFirebird = require("./src/instalar-firebird.js");
@@ -75,6 +75,7 @@ const ARQ = {
     vigia: path.join(PASTA_DADOS, "vigia.js")
 };
 const reg = criarRegistro(PASTA_DADOS, { console: !app.isPackaged });
+const leituras = Leituras.criarLeituras(PASTA_DADOS);
 
 // Configuração lida ANTES do "ready" (aceleração gráfica só pode ser desligada aqui).
 const lido = Config.carregar(ARQ_CONFIG);
@@ -504,6 +505,48 @@ if (!INSTANCIA_PRINCIPAL) {
             return { ok: true };
         });
         tratar("app:log", () => reg.ultimas());
+        // ── Log de leitura e diagnóstico (copiar é livre, como o log; enviar ao GitHub exige a senha) ──
+        const coletarDiagnostico = () => {
+            const cfg = motor.config();
+            return Diagnostico.montarDiagnostico({
+                app: {
+                    versao: VERSAO, variante: VARIANTE, sistema: os.type() + " " + os.release() + " (" + process.arch + ")",
+                    electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node,
+                    demo: DEMO, portatil: PORTATIL && process.platform === "win32" && !DEMO, quiosque: QUIOSQUE
+                },
+                config: cfg, status: motor.status(), leitura: motor.resumoLeitura(),
+                leituras: leituras.ultimas(40), resumoLeituras: leituras.resumo(), log: reg.ultimas(), agora: new Date(),
+                segredos: [cfg.fbPass]
+            });
+        };
+        tratar("app:leituras", () => leituras.ultimas(60));
+        tratar("app:copiar-diagnostico", () => {
+            const texto = coletarDiagnostico();
+            clipboard.writeText(texto);
+            reg.info("Diagnóstico de leitura copiado (" + texto.length + " caracteres).");
+            return { ok: true, caracteres: texto.length };
+        });
+        tratar("app:enviar-diagnostico", async () => {
+            exigirAdmin();
+            const texto = coletarDiagnostico();
+            const issue = Diagnostico.montarIssue({ versao: VERSAO, variante: VARIANTE });
+            clipboard.writeText(texto);
+            reg.info("Diagnóstico de leitura copiado (" + texto.length + " caracteres); abrindo a página de novo comentário do projeto.");
+            if (DEMO) return { ok: true, copiado: true, demonstracao: true };
+            // O navegador precisa aparecer por cima do quiosque; o foco permanente volta quando a janela
+            // do aplicativo for ativada de novo (ou em 15 minutos).
+            dialogoAberto = true;
+            try { janela.setAlwaysOnTop(false); } catch (_) {}
+            const restaurar = () => { if (!dialogoAberto) return; dialogoAberto = false; aplicarJanela(motor.config()); };
+            try { await shell.openExternal(issue.url); }
+            catch (e) {
+                restaurar();
+                return { ok: false, copiado: true, mensagem: "O diagnóstico foi copiado, mas não foi possível abrir o navegador: " + (e && e.message || e) };
+            }
+            try { janela.once("blur", () => { try { janela.once("focus", () => setTimeout(restaurar, 500)); } catch (_) {} }); } catch (_) {}
+            setTimeout(restaurar, 15 * 60000).unref();
+            return { ok: true, copiado: true };
+        });
         tratar("app:info", () => ({
             versao: VERSAO, variante: VARIANTE, demo: DEMO,
             electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node,
@@ -716,7 +759,7 @@ if (!INSTANCIA_PRINCIPAL) {
             };
         }
         motor = criarMotor(Object.assign({
-            pastaDados: PASTA_DADOS, arquivoConfig: ARQ_CONFIG, log: reg,
+            pastaDados: PASTA_DADOS, arquivoConfig: ARQ_CONFIG, log: reg, leituras, versaoApp: VERSAO + " (" + VARIANTE + ")",
             aoStatus: enviarStatus,
             aoDadosNovos: info => enviar("estoque:dados-novos", info)
         }, dep));
@@ -763,6 +806,7 @@ if (!INSTANCIA_PRINCIPAL) {
         if (QUIOSQUE && !saidaAutorizada) { e.preventDefault(); return; }
         encerrando = true;
         try { if (motor) motor.encerrar(); } catch (_) {}
+        try { leituras.encerrar(); } catch (_) {}
         try { if (lerPid(ARQ.appPid) === process.pid) fs.unlinkSync(ARQ.appPid); } catch (_) {}
         partidaConcluida();
         reg.info("Consulta Estoque encerrado.");

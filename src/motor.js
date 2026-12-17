@@ -1,7 +1,7 @@
 "use strict";
 /**
  * motor.js
- * @version 1.9.0
+ * @version 1.10.0
  * @author Ruda Gabriel
  * @description O coração do aplicativo: mantém o estoque em memória e atualizado
  *              conforme o modo escolhido, acha o banco sozinho e responde às
@@ -28,12 +28,11 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.9.0 — Estoque desatualizado: (1) o Instantâneo lê o banco ao abrir o aplicativo (o
- *           estoque salvo só vale sem nova leitura se foi gravado há menos de 1 minuto, ou
- *           se é uma cópia gbak ainda no prazo); (2) o Instantâneo relê o produto aberto ao
- *           vivo (estoque e preço do instante) — sem mensagem técnica e sem insistir
- *           enquanto o servidor não responde; (3) a releitura de um item só vale para a
- *           linha do mesmo produto quando o código se repete.
+ *   1.10.0 — Log de leitura: cada produto aberto e cada carga da lista (inclusive o estoque
+ *           salvo em disco) viram uma linha com rastro detalhado (via "vivo" ou "lista" e o motivo
+ *           de não reler ao vivo, carga da lista usada, colunas que mudaram, cadastros repetidos,
+ *           datas do cadastro, texto lido pelo leitor); notas de abertura e de troca de modo ou
+ *           banco; resumoLeitura() para o diagnóstico; motivoSemAoVivo.
  */
 
 const fs = require("fs");
@@ -47,18 +46,62 @@ const Localizar = require("./localizar-banco.js");
 const Copia = require("./copia-gbak.js");
 const InstalarFb = require("./instalar-firebird.js");
 
-const VERSAO = "1.9.0";
+const VERSAO = "1.10.0";
 const ARQ_CACHE = "estoque-cache.json.gz";
 const CHAVES_CONEXAO = ["modo", "metodoCopia", "fbHost", "fbPorta", "fdbPath", "fbUser", "fbPass", "gbakPath", "pastaCopias", "copiaTimeoutMin"];
 
 /**
  * dep: { pastaDados, arquivoConfig, log (registro.js), Firebird (blindado),
- *        aoStatus(status), aoDadosNovos(info), localizar (testes), localizarGbak (testes),
- *        versaoGbak (testes) }
+ *        aoStatus(status), aoDadosNovos(info), leituras (leituras.js), localizar (testes),
+ *        localizarGbak (testes), versaoGbak (testes) }
  */
 function criarMotor(dep) {
     const d = dep || {};
     const reg = d.log || { info() {}, aviso() {}, erro() {}, busca() {}, copia() {} };
+    const leituras = d.leituras || { registrar() {}, ultimas: () => [], resumo: () => ({}) };
+    const registrarLeitura = ev => { try { leituras.registrar(ev); } catch (_) {} };
+    let seqRetrato = 0;                // nº da carga da lista (aparece em "lista #N" e em "lista=#N" nos itens)
+    let ultimaLeitura = null;          // texto lido pelo leitor (Enter) que abriu um produto: { q, total, codigo, t }
+
+    const chave = v => String(v == null ? "" : v).trim().toUpperCase();
+    /** Quantas linhas da lista têm o mesmo valor na coluna `k` (0 se não houver coluna ou valor). */
+    const contarIguais = (r, k, valor) => {
+        const alvo = chave(valor);
+        if (!(k >= 0) || !alvo || !r || !Array.isArray(r.linhas) || r.linhas.length > 300000) return 0;
+        let n = 0;
+        for (let j = 0; j < r.linhas.length; j++) if (chave(r.linhas[j][k]) === alvo) n++;
+        return n;
+    };
+    /** Nomes das colunas cujo valor difere entre a linha da lista e a lida do banco. */
+    const colunasMudadas = (r, a, b) => {
+        const nomes = [];
+        if (!Array.isArray(a) || !Array.isArray(b)) return nomes;
+        for (let k = 0; k < r.colunas.length; k++) {
+            const x = a[k], y = b[k];
+            const igual = typeof x === "number" && typeof y === "number" ? x === y : chave(x) === chave(y);
+            if (!igual) nomes.push(r.colunas[k].nome);
+        }
+        return nomes;
+    };
+    /** Identificação e valores da linha `i` para o log de leitura (nunca lança). */
+    const rastroDoItem = (r, i) => {
+        try {
+            const res = Dados.resumo(r, i);
+            const px = r.idxPapel || {};
+            const linha = r.linhas[i];
+            const data = (k, n) => (k >= 0 && linha[k] != null && linha[k] !== "" ? String(linha[k]).replace("T", " ").slice(0, n) : "");
+            const barras = res.barras ? String(res.barras).trim() : "";
+            const ref = res.referencia ? String(res.referencia).trim() : "";
+            return {
+                codigo: res.codigo, barras, referencia: ref && ref !== barras ? ref : "", descricao: res.descricao, preco: res.preco, qtd: res.qtd,
+                lista: r.seq, rep: contarIguais(r, px.codigo, res.codigo), repBarras: contarIguais(r, px.barras, barras),
+                alterado: data(px.alteracao, 16), ultVenda: data(px.ultVenda, 10)
+            };
+        } catch (_) { return {}; }
+    };
+    /** Resumo curto da configuração que decide de onde vêm os valores (sem senhas). */
+    const resumoConfig = c => "modo=" + (c.modo === "direto" ? "direto" : (c.metodoCopia === "instantaneo" ? "instantaneo" : "copia")) +
+        " banco=" + (c.fdbPath ? (c.fbHost || "127.0.0.1") + ":" + c.fdbPath : "nenhum") + " releitura=" + (c.diretoItemAoVivo ? "sim" : "não");
     const Firebird = d.Firebird !== undefined ? d.Firebird : FB.carregarDriver();
     const localizarBanco = d.localizar || Localizar.localizar;
     const localizarGbak = d.localizarGbak || Copia.localizarGbak;
@@ -207,9 +250,12 @@ function criarMotor(dep) {
         } catch (e) { reg.aviso("Não foi possível salvar o estoque em disco: " + e.message); }
     };
 
-    const trocarRetrato = (novo, origemTxt) => {
+    const trocarRetrato = (novo, origemTxt, ms) => {
         const anterior = retrato;
         retrato = novo;
+        novo.seq = ++seqRetrato;
+        registrarLeitura({ tipo: "lista", seq: novo.seq, itens: novo.linhas.length, origem: String(origemTxt || "").replace(/ de .*$/, ""), tabela: novo.tabela,
+            precoColuna: novo.papeis.preco || "", banco: novo.origem || "", carregadoEm: novo.carregadoEm, ignorados: novo.ignorados, ms });
         reg.info("Estoque carregado (" + origemTxt + "): " + novo.linhas.length + " itens da tabela " + novo.tabela +
             " (código: " + (novo.papeis.codigo || "—") + ", descrição: " + (novo.papeis.descricao || "—") + ", barras: " + (novo.papeis.barras || "—") +
             ", estoque: " + (novo.papeis.qtd || "—") + ", preço: " + (novo.papeis.preco || "—") + ")" +
@@ -319,7 +365,7 @@ function criarMotor(dep) {
         definir(estado === "pronto" ? "pronto" : "carregando", "Procurando o SMALL.FDB no servidor " + host + "...");
         try {
             const r = await Localizar.caminhoNoServidor({ host, cfg, validar, portaAberta, log: m => reg.busca(m) });
-            if (!r.achado) { reg.aviso(r.mensagem); ultimoErro = r.mensagem; return false; }
+            if (!r.achado) { reg.aviso(r.mensagem); ultimoErro = r.mensagem; registrarLeitura({ tipo: "erro", mensagem: r.mensagem }); return false; }
             if (cfg.fdbPath === r.achado.caminho && cfg.fbHost === host) return true;
             reg.busca("SMALL.FDB encontrado em " + host + ":" + r.achado.caminho + " — configuração atualizada automaticamente.");
             cfg = Config.mesclar(cfg, { fdbPath: r.achado.caminho });
@@ -346,6 +392,7 @@ function criarMotor(dep) {
             if (!r.achado) {
                 reg.aviso(r.mensagem);
                 ultimoErro = r.mensagem;
+                registrarLeitura({ tipo: "erro", mensagem: r.mensagem });
                 semSmall = { quando: Date.now(), outros: Array.isArray(r.outros) ? r.outros : [] };
                 return false;
             }
@@ -403,6 +450,7 @@ function criarMotor(dep) {
     async function carregarUmaVez(gen) {
         metodoEfetivo = await decidirMetodo();
         if (gen !== geracao) return;
+        const t0 = Date.now();
         const alvo = alvoPrincipal();
         const origem = alvo.host + ":" + alvo.caminho;
         if (metodoEfetivo === "gbak") {
@@ -415,14 +463,14 @@ function criarMotor(dep) {
             const novo = await lerDe({ host: "127.0.0.1", porta: 3050, caminho: r.arquivo, usuario: cfg.fbUser, senha: cfg.fbPass }, origem);
             novo.modo = "gbak";
             if (gen !== geracao) return;
-            trocarRetrato(novo, "cópia gbak de " + origem);
+            trocarRetrato(novo, "cópia gbak de " + origem, Date.now() - t0);
             gerCopia.limpar();
         } else {
             definir(estado === "pronto" ? "pronto" : "carregando", metodoEfetivo === "direto" ? "Lendo o banco (leitura direta)..." : "Lendo o estoque do banco...");
             const novo = await lerDe(alvo, origem);
             novo.modo = metodoEfetivo;
             if (gen !== geracao) return;
-            trocarRetrato(novo, (metodoEfetivo === "direto" ? "leitura direta de " : "leitura instantânea de ") + origem);
+            trocarRetrato(novo, (metodoEfetivo === "direto" ? "leitura direta de " : "leitura instantânea de ") + origem, Date.now() - t0);
         }
         await salvarCacheDisco(retrato);
     }
@@ -500,6 +548,7 @@ function criarMotor(dep) {
             tipoUltimoErro = e.codigo === "CANCELADA" ? "cancelada" : FB.tipoErro(e);
             ultimoErro = e.codigo === "CANCELADA" ? "Cópia cancelada." : (["GBAK", "SEMCFG", "NAOACHOU"].indexOf(e.codigo) >= 0 ? e.message : FB.explicarErro(e));
             reg.erro("Falha ao atualizar o estoque: " + FB.mensagemDe(e).slice(0, 400));
+            registrarLeitura({ tipo: "erro", mensagem: "Falha ao atualizar o estoque: " + ultimoErro });
             if (retrato) definir("pronto", "Mostrando o estoque de " + new Date(retrato.carregadoEm).toLocaleString("pt-BR") + " — " + ultimoErro);
             else definir("erro", ultimoErro);
             // Persistente até concluir: nunca espera o próximo horário/intervalo depois de uma falha.
@@ -557,6 +606,8 @@ function criarMotor(dep) {
         }
         delete res._res;
         res.abrir = abrir;
+        // O texto lido pelo leitor (Enter) acompanha a linha do produto aberto logo em seguida.
+        if (abrir) ultimaLeitura = { q: String(par.q).trim().slice(0, 30), total: res.total, codigo: abrir.codigo, t: Date.now() };
         res.versao = retrato.versao;
         res.carregadoEm = retrato.carregadoEm;
         return res;
@@ -566,25 +617,44 @@ function criarMotor(dep) {
      * O produto aberto pode ser relido do banco (estoque e preço do instante)? Leitura direta: sim.
      * Instantâneo: sim (uma consulta pequena por produto), exceto logo depois de uma falha de
      * conexão. Cópia do banco (gbak): nunca — o servidor só é tocado durante as cópias.
+     * Devolve o MOTIVO de não reler (texto curto, para o log de leitura) ou "" quando pode.
      */
-    const itemAoVivoPermitido = r => {
-        if (!cfg.diretoItemAoVivo || !Firebird || !cfg.fdbPath) return false;
-        if (cfg.modo === "direto") return true;
-        if (cfg.modo !== "copia") return false;
+    const motivoSemAoVivo = r => {
+        if (!cfg.diretoItemAoVivo) return "releitura desligada";
+        if (!Firebird || !cfg.fdbPath) return "sem banco";
+        if (cfg.modo === "direto") return "";
+        if (cfg.modo !== "copia") return "modo sem releitura";
         const metodo = metodoEfetivo || (cfg.metodoCopia === "instantaneo" ? "instantaneo" : (r && r.modo) || null);
-        if (metodo !== "instantaneo") return false;
-        return falhasSeguidas === 0 && Date.now() >= aoVivoIndisponivelAte;
+        if (metodo !== "instantaneo") return "cópia do banco não relê";
+        if (falhasSeguidas !== 0) return "servidor com falha";
+        if (Date.now() < aoVivoIndisponivelAte) return "releitura em pausa após falha";
+        return "";
     };
+    const itemAoVivoPermitido = r => motivoSemAoVivo(r) === "";
 
     async function item(pedido) {
         if (!retrato) return { ok: false, mensagem: "Estoque ainda não carregado." };
         const r = retrato;
         const i = Dados.acharIndice(r, pedido);
         if (i < 0) return { ok: false, mensagem: "Item não encontrado (o estoque foi atualizado — refaça a pesquisa)." };
+        const inicio = Date.now();
+        const linhaLista = r.linhas[i];     // aplicarLinha troca a linha da lista por outra; esta referência guarda a original
         const det = Dados.detalhe(r, i);
         det.aoVivo = false;
+        const lido = ultimaLeitura && Date.now() - ultimaLeitura.t < 20000 && chave(ultimaLeitura.codigo) === chave(det.resumo.codigo) ? ultimaLeitura : null;
+        ultimaLeitura = null;
+        // Uma linha no log de leitura por produto aberto: o que foi lido, de onde veio o valor e, se não
+        // foi relido, por quê; mais o que ajuda a cruzar depois (carga da lista, colunas que mudaram,
+        // cadastros repetidos, datas do cadastro e o texto lido pelo leitor).
+        const anotar = (via, motivo, extra) => registrarLeitura(Object.assign(rastroDoItem(r, i), {
+            tipo: "item", via, motivo, ms: Date.now() - inicio, modo: metodoEfetivo || cfg.modo,
+            idadeMin: via === "lista" && r.carregadoEm ? (Date.now() - r.carregadoEm) / 60000 : undefined,
+            q: lido ? lido.q : "", achados: lido ? lido.total : undefined
+        }, extra || {}));
+        let motivo = motivoSemAoVivo(r);
+        if (!motivo && r.idxPapel.codigo < 0) motivo = "sem coluna de código";
         // Leitura direta e Instantâneo: estoque e preço do instante, relidos do banco principal.
-        if (itemAoVivoPermitido(r) && r.idxPapel.codigo >= 0) {
+        if (!motivo) {
             const direto = cfg.modo === "direto";
             const cod = r.linhas[i][r.idxPapel.codigo];
             try {
@@ -597,16 +667,24 @@ function criarMotor(dep) {
                 if (lin && retrato === r && Dados.aplicarLinha(r, i, lin)) {
                     const novo = Dados.detalhe(r, i);
                     novo.aoVivo = true;
+                    anotar("vivo", "", {
+                        mudou: colunasMudadas(r, linhaLista, lin),
+                        precoLista: det.resumo.preco !== novo.resumo.preco ? det.resumo.preco : undefined,
+                        qtdLista: det.resumo.qtd !== novo.resumo.qtd ? det.resumo.qtd : undefined
+                    });
                     return novo;
                 }
+                motivo = lin ? "o estoque foi atualizado durante a leitura" : "item não achado no banco ou com código repetido";
             } catch (e) {
                 if (conexaoViva) { const c = conexaoViva; conexaoViva = null; c.p.then(db => FB.matarConexao(db), () => {}); }
                 if (direto) det.avisoAoVivo = "Não foi possível reler este item ao vivo: " + FB.explicarErro(e);
                 // Instantâneo (tela pública): sem mensagem técnica; o cartão já mostra o valor da
                 // última leitura e não insiste por 1 minuto, para a leitura seguinte não esperar.
                 else aoVivoIndisponivelAte = Date.now() + 60000;
+                motivo = "releitura falhou: " + String(FB.explicarErro(e)).slice(0, 60);
             }
         }
+        anotar("lista", motivo);
         return det;
     }
 
@@ -634,6 +712,7 @@ function criarMotor(dep) {
         cfg = novo;
         Config.salvar(d.arquivoConfig, cfg);
         reg.info("Configuração salva: " + JSON.stringify(Config.semSenha(cfg)));
+        if (resumoConfig(antes) !== resumoConfig(cfg)) registrarLeitura({ tipo: "nota", mensagem: "configuração alterada: " + resumoConfig(antes) + " → " + resumoConfig(cfg) });
         const mudouConexao = CHAVES_CONEXAO.some(k => antes[k] !== cfg[k]);
         if (mudouConexao) {
             invalidar(); // a rodada atual (se houver) é descartada e refeita com o banco novo
@@ -663,9 +742,14 @@ function criarMotor(dep) {
     return {
         VERSAO,
         async iniciar() {
+            registrarLeitura({ tipo: "nota", mensagem: "aplicativo aberto" + (d.versaoApp ? " " + d.versaoApp : "") + ": " + resumoConfig(cfg) + " intervalo=" +
+                (cfg.modo === "direto" ? cfg.diretoRecarregarSeg + "s" : cfg.copiaACadaMin + "min") });
             const doDisco = await lerCacheDisco();
             if (doDisco && !retrato) {
                 retrato = doDisco;
+                doDisco.seq = ++seqRetrato;
+                registrarLeitura({ tipo: "lista", seq: doDisco.seq, itens: doDisco.linhas.length, origem: "estoque salvo em disco", tabela: doDisco.tabela,
+                    precoColuna: doDisco.papeis.preco || "", banco: doDisco.origem || "", carregadoEm: doDisco.carregadoEm });
                 reg.info("Estoque salvo em disco carregado: " + doDisco.linhas.length + " itens de " + new Date(doDisco.carregadoEm).toLocaleString("pt-BR") + ".");
                 definir("pronto", "Mostrando o estoque salvo — atualizando...");
                 if (typeof d.aoDadosNovos === "function") { try { d.aoDadosNovos({ versao: doDisco.versao, itens: doDisco.linhas.length }); } catch (_) {} }
@@ -724,6 +808,13 @@ function criarMotor(dep) {
         },
         pesquisar,
         item,
+        /** Resumo para o diagnóstico: colunas lidas, se o produto aberto pode ser relido e por que não. */
+        resumoLeitura: () => ({
+            papeis: retrato ? Object.assign({}, retrato.papeis) : null,
+            itemAoVivo: !!retrato && motivoSemAoVivo(retrato) === "" && retrato.idxPapel.codigo >= 0,
+            motivoSemAoVivo: retrato ? motivoSemAoVivo(retrato) : "estoque não carregado",
+            falhasSeguidas
+        }),
         exportarCsv,
         status: statusAtual,
         config: () => Object.assign({}, cfg),

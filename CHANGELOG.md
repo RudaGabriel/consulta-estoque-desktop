@@ -7,11 +7,11 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| Aplicativo (`package.json`) | [1.9.1](#aplicativo) |
-| [`main.js`](#mainjs) | 1.6.0 |
-| [`preload.js`](#preloadjs) | 1.7.0 |
-| [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.9.0 (`app.js`); 1.7.0 (`index.html`); 1.6.0 (`estilo.css`) |
-| [`src/motor.js`](#srcmotorjs) | 1.9.0 |
+| Aplicativo (`package.json`) | [1.10.0](#aplicativo) |
+| [`main.js`](#mainjs) | 1.7.0 |
+| [`preload.js`](#preloadjs) | 1.8.0 |
+| [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.10.0 (`app.js`); 1.8.0 (`index.html`); 1.7.0 (`estilo.css`) |
+| [`src/motor.js`](#srcmotorjs) | 1.10.0 |
 | [`src/firebird.js`](#srcfirebirdjs) | 1.1.1 |
 | [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.2.1 |
 | [`src/estoque-busca.js`](#srcestoque-buscajs) | 1.3.0 |
@@ -24,6 +24,8 @@ Versões em uso hoje:
 | [`src/config.js`](#srcconfigjs) | 1.7.0 |
 | [`src/vigia.js`](#srcvigiajs) | 1.1.0 |
 | [`src/registro.js`](#srcregistrojs) | 1.0.0 |
+| [`src/leituras.js`](#srcleiturasjs) | 1.0.0 |
+| [`src/diagnostico.js`](#srcdiagnosticojs) | 1.0.0 |
 | [`src/demo.js`](#srcdemojs) | 1.2.1 |
 | [`electron-builder.config.js`](#electron-builderconfigjs) | 1.1.0 |
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
@@ -39,6 +41,15 @@ Versões em uso hoje:
 ## Aplicativo
 
 Versão do Consulta Estoque (a que aparece no instalador e em *Configurações → Diagnóstico*).
+
+### 1.10.0 — 2026-12-17
+
+**Log de leitura e diagnóstico para achar a causa de valores antigos.**
+
+- **Leituras recentes** (*Configurações → Diagnóstico*, área livre): uma linha de pares `chave=valor` por produto aberto no cartão, para cruzar depois com outras informações: código, código de barras, referência, descrição, preço e estoque, o valor que a lista tinha quando a leitura ao vivo trouxe outro (`lista R$…`), se o valor foi **relido ao vivo** do banco naquele instante (`via=vivo`) ou veio da **lista** da última leitura (`via=lista`, com a idade do dado e o motivo de não ter sido relido, como "releitura desligada", "cópia do banco não relê" ou "releitura falhou"), a carga da lista usada (`lista=#N`), o modo, as **colunas que mudaram** entre a lista e o banco (`mudou=`, só os nomes), cadastros repetidos (`rep=`, `repBarras=`), as datas do cadastro (`alt=`, `venda=`) e o texto lido pelo leitor (`q=`, `achados=`). Uma linha por carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados e duração), inclusive a do **estoque salvo em disco** ao abrir, e notas na abertura do aplicativo e quando o modo, o banco ou a releitura mudam. Guarda as últimas 150 linhas (cerca de 25 KB) em `leituras.log`, na pasta de dados, e retoma depois de reabrir o aplicativo.
+- **Copiar o diagnóstico** (livre): copia um texto único com a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver, e confirmação): copia o mesmo texto e abre, no navegador, a página de novo comentário do projeto; basta colar (Ctrl+V), conferir e enviar. Nada é enviado automaticamente.
+- **Privacidade do diagnóstico:** nenhuma senha (a do Firebird e a do administrador nunca entram) e nada que identifique a pessoa (a pasta de dados e o nome do usuário do Windows em caminhos são ocultados). O endereço do servidor e o caminho do banco aparecem, e a tela avisa antes de enviar.
+- 144 testes (18 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de comentário e integração com o motor); tela validada no Electron 44 e 22.
 
 ### 1.9.1 — 2026-12-16
 
@@ -208,6 +219,10 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 
 Processo principal (janela, instância única, pasta de dados, IPC).
 
+### 1.7.0 — 2026-12-17
+
+Log de leitura e diagnóstico: cria `leituras` (`src/leituras.js`, `leituras.log` na pasta de dados; gravação encerrada em `before-quit`) e a passa ao motor. `app:leituras` e `app:copiar-diagnostico` (livres: texto sem senhas e sem a pasta de dados, copiado com `clipboard`); `app:enviar-diagnostico` com `exigirAdmin` (copia o texto e abre a página de novo comentário do projeto com `shell.openExternal`; o quiosque deixa de ficar sempre na frente enquanto o navegador está aberto e volta quando a janela é ativada ou em 15 minutos; modo demonstração: só copia, sem abrir o navegador).
+
 ### 1.6.0 — 2026-11-17
 
 Atualizações do aplicativo: estado em `atualizacoes.json` (gravado só pelo processo principal), verificação automática conforme `atualizacoesFrequencia` (primeira 2 min após abrir, conferência de hora em hora, no máximo uma tentativa por hora), `atualizacoes:estado` e `atualizacoes:verificar` livres (manual: no máximo uma por minuto), `atualizacoes:instalar` com `exigirAdmin` (só no aplicativo empacotado do Windows, nunca no modo demonstração; portátil: pasta da versão atual, com teste de gravação). Depois do download conferido, abre o instalador/portátil novo pelo `cmd` uns segundos depois de fechar (instância única) e sai pela saída autorizada (o vigia não reabre a versão antiga). Modo demonstração: resultado simulado, sem rede. `atualizacoes:instalar` recebe `{ modo }` (silencioso ou detalhado), grava a escolha e usa `comandoAtualizacao`.
@@ -258,6 +273,10 @@ Mensagens em linguagem formal ("Aguarde N s para tentar novamente", "o vigia é 
 
 Ponte segura entre a tela e o processo principal.
 
+### 1.8.0 — 2026-12-17
+
+**`leituras`, `copiarDiagnostico` e `enviarDiagnostico`.**
+
 ### 1.7.0 — 2026-11-17
 
 **`atualizacoesEstado`, `verificarAtualizacoes`, `instalarAtualizacao({ modo })` e `aoAtualizacoes`.**
@@ -297,6 +316,10 @@ Ponte segura entre a tela e o processo principal.
 ## `ui/index.html`, `ui/estilo.css`, `ui/app.js`
 
 A tela.
+
+### 1.10.0 (`app.js`), 1.8.0 (`index.html`) e 1.7.0 (`estilo.css`) — 2026-12-17
+
+Aba **Diagnóstico**: área **Leituras recentes** (`#leituras`, altura limitada com rolagem), botões **Copiar o diagnóstico**, **Enviar ao GitHub** (confirmação explicando o que o texto traz, depois a senha do administrador quando houver) e **Atualizar**; o registro do aplicativo passa a ter título próprio.
 
 ### 1.9.0 (`app.js`), 1.7.0 (`index.html`) e 1.6.0 (`estilo.css`) — 2026-11-17
 
@@ -355,6 +378,10 @@ Atualizar/F5 no modo Instantâneo pergunta "Ler o estoque do servidor agora?" (b
 ## `src/motor.js`
 
 Modos, atualização, cache em disco e auto-correção do banco.
+
+### 1.10.0 — 2026-12-17
+
+Log de leitura. `item()` registra uma linha por produto aberto (`via` "vivo" ou "lista", o motivo de não reler, o tempo, a idade do dado da lista, a carga da lista usada, as colunas que mudaram entre a lista e a linha relida, cadastros repetidos, datas do cadastro e o texto lido pelo leitor, guardado por `pesquisar` com Enter por até 20 s); `trocarRetrato` e o estoque salvo em disco registram a carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados, duração); notas de abertura (com `versaoApp`) e de troca de modo, banco ou releitura; os erros de leitura também entram. A decisão de reler o item ao vivo passou a ter motivo (`motivoSemAoVivo`: releitura desligada, sem banco, modo sem releitura, cópia do banco não relê, servidor com falha, releitura em pausa após falha) e `itemAoVivoPermitido` ficou igual a "sem motivo". Novo `resumoLeitura()` (colunas lidas, releitura disponível, motivo e falhas seguidas) para o diagnóstico. Sem `dep.leituras`, nada muda.
 
 ### 1.9.0 — 2026-12-16
 
@@ -639,6 +666,26 @@ Log.
 ### 1.0.0 — 2026-11-09
 
 **Primeira versão.** `consulta-estoque.log` com rotação em 2 MB e as últimas 400 linhas em memória para a tela de Diagnóstico.
+
+---
+
+## `src/leituras.js`
+
+Log de leitura compacto (uma linha por produto aberto e por carga da lista).
+
+### 1.0.0 — 2026-12-17
+
+**Primeira versão.** `criarLeituras(pasta)`: anel de 150 linhas (cerca de 25 KB; até 300 caracteres por linha, sem quebras de linha nem caracteres de controle) em memória e em `leituras.log`; gravação adiada (no máximo uma a cada 8 s, por arquivo temporário e troca) e final em `encerrar()`; relê o arquivo ao abrir; nunca lança erro (disco cheio, pasta sem permissão ou arquivo estragado só desligam a gravação). Contadores (total, ao vivo, da lista, erros).
+
+---
+
+## `src/diagnostico.js`
+
+Texto do diagnóstico de leitura e página de novo comentário do projeto.
+
+### 1.0.0 — 2026-12-17
+
+**Primeira versão.** `montarDiagnostico`: aplicativo, modo e banco, estoque em memória, colunas lidas, últimas 40 leituras e as últimas 25 linhas úteis do log, sem senhas (a do Firebird e a do administrador nunca são lidas; trechos `fbPass`/`senhaAdmin`/`senha` e as senhas conhecidas são trocados por `***`) e sem a pasta de dados nem o nome do usuário do Windows. `montarIssue`: endereço da página de novo comentário do projeto com um modelo curto (menos de 2 mil caracteres; o diagnóstico completo vai para a área de transferência). Funções puras.
 
 ---
 

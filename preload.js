@@ -1,15 +1,14 @@
 "use strict";
 /**
  * preload.js
- * @version 1.7.0
+ * @version 1.8.0
  * @author Ruda Gabriel
  * @description Ponte segura entre a tela e o processo principal: expõe só as
  *              funções da consulta (window.consulta), nunca o Node inteiro.
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.7.0 — Atualizações: atualizacoesEstado, verificarAtualizacoes, instalarAtualizacao
- *           e aoAtualizacoes.
+ *   1.8.0 — Log de leitura e diagnóstico: leituras, copiarDiagnostico e enviarDiagnostico.
  */
 const { contextBridge, ipcRenderer } = require("electron");
 
@@ -31,6 +30,9 @@ contextBridge.exposeInMainWorld("consulta", {
     lerConfig: () => ipcRenderer.invoke("config:ler"),
     salvarConfig: c => ipcRenderer.invoke("config:salvar", c),
     log: () => ipcRenderer.invoke("app:log"),
+    leituras: () => ipcRenderer.invoke("app:leituras"),
+    copiarDiagnostico: () => ipcRenderer.invoke("app:copiar-diagnostico"),
+    enviarDiagnostico: () => ipcRenderer.invoke("app:enviar-diagnostico"),
     info: () => ipcRenderer.invoke("app:info"),
     abrirPastaDados: () => ipcRenderer.invoke("app:abrir-pasta"),
     autoexcluir: () => ipcRenderer.invoke("app:autoexcluir"),

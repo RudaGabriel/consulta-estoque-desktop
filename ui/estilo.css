@@ -1,13 +1,12 @@
 /*
   estilo.css — Consulta Estoque (tela)
-  @version 1.6.0
+  @version 1.7.0
   @author Ruda Gabriel
   Compatível com o Chromium 108 (versão para Windows 7/8): sem CSS aninhado,
   sem color-mix, sem :has().
   @changelog
     (Histórico completo das versões: CHANGELOG.md no repositório.)
-    1.6.0 — Marca discreta de versão nova ao lado da versão; barra de andamento do
-            download da atualização.
+    1.7.0 — Área "Leituras recentes" da aba Diagnóstico (altura limitada, rolagem).
 */
 :root {
   --fundo: #f4f6f8; --superficie: #ffffff; --superficie2: #eef1f4; --borda: #d9dee4;
@@ -224,6 +223,7 @@ body:not(.custo) .cust { display: none; }
 .botoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .avancado summary { cursor: pointer; color: var(--texto2); font-size: 13.5px; margin-bottom: 8px; }
 .avancado label { margin-top: 8px; }
+.log-leituras { max-height: 22vh; }
 .log { margin: 0; font: 12px/1.45 Consolas, "Cascadia Mono", monospace; background: var(--superficie2); border-radius: 10px; padding: 10px; max-height: 50vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .painel-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--borda); }
 
