@@ -8,6 +8,7 @@ const os = require("os");
 const path = require("path");
 const FB = require("../src/firebird.js");
 const Config = require("../src/config.js");
+const Registro = require("../src/registro.js");
 const Atualizacoes = require("../src/atualizacoes.js");
 const Leituras = require("../src/leituras.js");
 const Diagnostico = require("../src/diagnostico.js");
@@ -26,24 +27,24 @@ const AGORA = new Date(2026, 11, 17, 10, 32, 5);
 test("formatarLinha: produto aberto ao vivo, da lista (com idade e motivo), carga da lista, erro e nota", () => {
     const f = ev => Leituras.formatarLinha(ev, AGORA);
     assert.strictEqual(f({ tipo: "item", codigo: "10754", descricao: "PRODUTO EXEMPLO 15KG", preco: 155, qtd: 6, via: "vivo", ms: 38.4 }),
-        '17/12 10:32:05 item cod=10754 "PRODUTO EXEMPLO 15KG" R$155,00 qtd=6 via=vivo ms=38');
+        '17/12/2026 10:32:05 item cod=10754 "PRODUTO EXEMPLO 15KG" R$155,00 qtd=6 via=vivo ms=38');
     // Rastro completo: o que foi lido, o que a lista tinha, a carga da lista, o que mudou, repetidos, datas e o texto lido.
     assert.strictEqual(f({ tipo: "item", codigo: "10754", barras: "7891234567895", referencia: "R-1", descricao: "PRODUTO EXEMPLO 15KG", preco: 155, precoLista: 133, qtd: 6, qtdLista: 12.5,
         via: "vivo", lista: 3, modo: "instantaneo", mudou: ["PRECO", "QTD_ATUAL"], rep: 2, repBarras: 3, alterado: "2026-12-16 10:00", ultVenda: "2026-12-16", q: "7891234567895", achados: 1, ms: 38 }),
-        '17/12 10:32:05 item cod=10754 barras=7891234567895 ref=R-1 "PRODUTO EXEMPLO 15KG" R$155,00 (lista R$133,00) qtd=6 (lista 12,5) via=vivo lista=#3 modo=instantaneo ' +
+        '17/12/2026 10:32:05 item cod=10754 barras=7891234567895 ref=R-1 "PRODUTO EXEMPLO 15KG" R$155,00 (lista R$133,00) qtd=6 (lista 12,5) via=vivo lista=#3 modo=instantaneo ' +
         'mudou=PRECO,QTD_ATUAL rep=2 repBarras=3 alt=2026-12-16 10:00 venda=2026-12-16 q="7891234567895" achados=1 ms=38');
     assert.strictEqual(f({ tipo: "item", codigo: "10754", descricao: "X", preco: 133, qtd: 1.5, via: "lista", idadeMin: 12.4, motivo: "releitura desligada", ms: 1 }),
-        '17/12 10:32:05 item cod=10754 "X" R$133,00 qtd=1,5 via=lista (releitura desligada) idade=12min ms=1');
+        '17/12/2026 10:32:05 item cod=10754 "X" R$133,00 qtd=1,5 via=lista (releitura desligada) idade=12min ms=1');
     assert.match(f({ tipo: "item", codigo: "1", via: "lista", idadeMin: 0.2 }), /idade=<1min/);
     assert.match(f({ tipo: "item", codigo: "1", via: "vivo", mudou: [] }), /mudou=nada/);
     assert.match(f({ tipo: "item", codigo: "1", via: "vivo", mudou: ["A", "B", "C", "D", "E", "F", "G"] }), /mudou=A,B,C,D,E,\+2$/);
     assert.ok(!/rep=|repBarras=|alt=|venda=|q=|mudou=|lista=#/.test(f({ tipo: "item", codigo: "1", via: "lista", rep: 1, repBarras: 1 })), "campos sem informação ficam de fora");
     assert.strictEqual(f({ tipo: "lista", seq: 3, itens: 9193, origem: "leitura instantânea", tabela: "ESTOQUE", precoColuna: "PRECO", banco: "srv:C:\\A\\SMALL.FDB",
         carregadoEm: AGORA.getTime() - 5 * 60000, ignorados: 2, ms: 1520 }),
-        "17/12 10:32:05 lista #3 9193 itens (leitura instantânea) tabela=ESTOQUE preço=PRECO banco=srv:C:\\A\\SMALL.FDB dados=17/12 10:27:05 (há 5 min) ignorados=2 ms=1520");
-    assert.match(f({ tipo: "lista", itens: 5, carregadoEm: AGORA.getTime() - 20000 }), /^17\/12 10:32:05 lista 5 itens dados=17\/12 10:31:45$/, "dado recente não leva \"há N min\"");
-    assert.strictEqual(f({ tipo: "erro", mensagem: "O servidor não respondeu" }), "17/12 10:32:05 erro O servidor não respondeu");
-    assert.strictEqual(f({ mensagem: "algo" }), "17/12 10:32:05 nota algo");
+        "17/12/2026 10:32:05 lista #3 9193 itens (leitura instantânea) tabela=ESTOQUE preço=PRECO banco=srv:C:\\A\\SMALL.FDB dados=17/12/2026 10:27:05 (há 5 min) ignorados=2 ms=1520");
+    assert.match(f({ tipo: "lista", itens: 5, carregadoEm: AGORA.getTime() - 20000 }), /^17\/12\/2026 10:32:05 lista 5 itens dados=17\/12\/2026 10:31:45$/, "dado recente não leva \"há N min\"");
+    assert.strictEqual(f({ tipo: "erro", mensagem: "O servidor não respondeu" }), "17/12/2026 10:32:05 erro O servidor não respondeu");
+    assert.strictEqual(f({ mensagem: "algo" }), "17/12/2026 10:32:05 nota algo");
 });
 
 test("formatarLinha: valores ausentes, estranhos e enormes nunca quebram e a linha fica curta", () => {
@@ -136,7 +137,7 @@ function dadosDiagnostico(extra) {
         config: cfg,
         status: { estado: "pronto", mensagem: "Estoque em dia.", metodoEfetivo: "instantaneo", fonte: { host: "srv", caminho: "C:\\A\\SMALL.FDB" }, itens: 9193, tabela: "ESTOQUE", carregadoEm: AGORA.getTime() - 25 * 60000, dadosDoDisco: false, erro: null, firebird: { servidor: "2.5.2", local: null } },
         leitura: { papeis: { codigo: "CODIGO", descricao: "DESCRICAO", barras: "REFERENCIA", qtd: "QTD_ATUAL", preco: "PRECO" }, itemAoVivo: true, motivoSemAoVivo: "", falhasSeguidas: 0 },
-        leituras: ["17/12 10:31:00 item 10754 PRODUTO EXEMPLO R$155,00 qtd=6 via=vivo 40ms"],
+        leituras: ["17/12/2026 10:31:00 item 10754 PRODUTO EXEMPLO R$155,00 qtd=6 via=vivo 40ms"],
         resumoLeituras: { total: 7, vivo: 5, lista: 2, erros: 0 },
         log: ["[17-12-2026] [10:00:00] [INFO] Estoque carregado (instantâneo): 9193 itens", "[17-12-2026] [10:00:01] [INFO] ruído sem importância"],
         agora: AGORA, segredos: ["s3gr3d0!"]
@@ -189,7 +190,7 @@ test("montarDiagnostico: modos, releitura indisponível com o motivo, estoque do
 });
 
 test("montarDiagnostico: limita as leituras (40) e o log (25 linhas úteis) para o texto não crescer", () => {
-    const leituras = []; for (let i = 0; i < 100; i++) leituras.push("17/12 10:00:00 item " + i + " X R$1,00 qtd=1 via=vivo");
+    const leituras = []; for (let i = 0; i < 100; i++) leituras.push("17/12/2026 10:00:00 item " + i + " X R$1,00 qtd=1 via=vivo");
     const log = []; for (let i = 0; i < 80; i++) log.push("[17-12-2026] [10:00:00] [AVISO] aviso " + i + " " + "z".repeat(500));
     const t = Diagnostico.montarDiagnostico(dadosDiagnostico({ leituras, log }));
     assert.ok(t.includes("item 99 ") && t.includes("item 60 ") && !t.includes("item 59 "), "só as 40 últimas leituras");
@@ -220,6 +221,150 @@ test("haQuanto e semSegredos", () => {
     assert.strictEqual(Diagnostico.semSegredos("ab", ["ab"]), "ab", "segredo curto demais não é trocado (evitaria apagar texto comum)");
 });
 
+// ── Retenção: no máximo 7 dias em disco ─────────────────────────────────────
+const DIA = 86400000;
+
+test("retenção: as duas peças usam 7 dias e o instante da linha é lido com data completa", () => {
+    assert.strictEqual(Leituras.RETENCAO_DIAS, 7);
+    assert.strictEqual(Registro.RETENCAO_DIAS, 7);
+    assert.strictEqual(Leituras.instanteDaLinha("17/12/2026 10:32:05 item cod=1"), new Date(2026, 11, 17, 10, 32, 5).getTime());
+    for (const ruim of ["17/12 10:32:05 item", "32/12/2026 10:32:05 x", "17/13/2026 10:32:05 x", "17/12/2026 25:00:00 x", "", null, undefined, 5]) assert.ok(isNaN(Leituras.instanteDaLinha(ruim)), String(ruim));
+    assert.strictEqual(Registro.instanteDaLinha("[17-12-2026] [10:32:05] [INFO] x"), new Date(2026, 11, 17, 10, 32, 5).getTime());
+    for (const ruim of ["17-12-2026 10:32:05 x", "[17-12-2026] 10:32:05", "[17-13-2026] [10:32:05] x", "[17-12-2026] [10:61:05] x", ""]) assert.ok(isNaN(Registro.instanteDaLinha(ruim)), ruim);
+});
+
+test("leituras: linhas com mais de 7 dias saem ao registrar, por podar() e na conferência periódica", async () => {
+    let agora = new Date(2026, 11, 1, 12, 0, 0);
+    const pasta = tmp();
+    const l = Leituras.criarLeituras(pasta, { agora: () => agora, esperaMs: 0, podarACadaMs: 40 });
+    l.registrar({ tipo: "erro", mensagem: "dia 1" });
+    agora = new Date(agora.getTime() + 3 * DIA);
+    l.registrar({ tipo: "erro", mensagem: "dia 4" });
+    agora = new Date(agora.getTime() + 3 * DIA);
+    l.registrar({ tipo: "erro", mensagem: "dia 7" });
+    assert.strictEqual(l.ultimas().length, 3, "6 dias de intervalo: tudo dentro do prazo");
+    // Passam mais 2 dias (8 dias desde a primeira): ao registrar, a primeira sai.
+    agora = new Date(agora.getTime() + 2 * DIA);
+    l.registrar({ tipo: "erro", mensagem: "dia 9" });
+    assert.deepStrictEqual(l.ultimas().map(x => x.replace(/^.* erro /, "")), ["dia 4", "dia 7", "dia 9"]);
+    // Sem nenhum registro novo, a conferência periódica também apaga (aplicativo aberto por semanas).
+    agora = new Date(agora.getTime() + 4 * DIA);      // "dia 4" passa de 7 dias
+    await esperar(() => l.ultimas().length === 2, 3000);
+    assert.deepStrictEqual(l.ultimas().map(x => x.replace(/^.* erro /, "")), ["dia 7", "dia 9"]);
+    agora = new Date(agora.getTime() + 30 * DIA);     // tudo passa de 7 dias
+    assert.strictEqual(l.podar(), 2);
+    assert.strictEqual(l.ultimas().length, 0);
+    l.encerrar();
+    assert.ok(!fs.existsSync(path.join(pasta, "leituras.log")), "sem nenhuma linha guardada, não sobra arquivo");
+});
+
+test("leituras: ao abrir, descarta do arquivo o que passou de 7 dias, o ilegível e o formato sem ano", () => {
+    const pasta = tmp();
+    const agora = new Date(2026, 11, 17, 12, 0, 0);
+    const em = dias => Leituras.formatarLinha({ tipo: "erro", mensagem: "há " + dias + " dias" }, new Date(agora.getTime() - dias * DIA));
+    fs.writeFileSync(path.join(pasta, "leituras.log"), [em(30), em(10), em(8), "17/12 10:32:05 nota sem o ano", "texto solto", em(6), em(1), em(0)].join("\r\n") + "\r\n");
+    const l = Leituras.criarLeituras(pasta, { agora: () => agora, esperaMs: 60000 });
+    assert.deepStrictEqual(l.ultimas().map(x => x.replace(/^.* erro /, "")), ["há 6 dias", "há 1 dias", "há 0 dias"]);
+    l.encerrar();   // o arquivo é regravado sem as linhas antigas
+    const texto = fs.readFileSync(path.join(pasta, "leituras.log"), "utf8").split("\r\n").filter(Boolean);
+    assert.strictEqual(texto.length, 3);
+    assert.ok(!/há (30|10|8) dias|sem o ano|texto solto/.test(texto.join("\n")));
+    // Arquivo só com linhas antigas: é apagado.
+    const pasta2 = tmp();
+    fs.writeFileSync(path.join(pasta2, "leituras.log"), em(40) + "\r\n" + em(20) + "\r\n");
+    const l2 = Leituras.criarLeituras(pasta2, { agora: () => agora, esperaMs: 60000 });
+    assert.strictEqual(l2.ultimas().length, 0);
+    l2.encerrar();
+    assert.ok(!fs.existsSync(path.join(pasta2, "leituras.log")));
+    // Mais linhas recentes que o limite: ficam as últimas.
+    const pasta3 = tmp();
+    fs.writeFileSync(path.join(pasta3, "leituras.log"), [0, 0, 0, 1, 1].map(em).join("\r\n") + "\r\n");
+    assert.strictEqual(Leituras.criarLeituras(pasta3, { agora: () => agora, maxLinhas: 2, esperaMs: 60000 }).ultimas().length, 2);
+});
+
+test("leituras: o limite padrão é de 1000 linhas, cerca de 170 KB, e o arquivo nunca passa de 300 KB", () => {
+    assert.strictEqual(Leituras.MAX_LINHAS, 1000);
+    const pasta = tmp();
+    const l = Leituras.criarLeituras(pasta, { agora: () => AGORA, esperaMs: 60000 });
+    for (let i = 0; i < 1500; i++) l.registrar({ tipo: "item", codigo: String(i), barras: "7891234567895", descricao: "PRODUTO EXEMPLO " + i, preco: 12.5, precoLista: 10, qtd: 3, via: "vivo", lista: 7, modo: "instantaneo", mudou: ["PRECO", "QTD_ATUAL"], alterado: "2026-12-16 10:00", q: "7891234567895", achados: 1, ms: 40 });
+    assert.strictEqual(l.ultimas().length, 1000);
+    l.encerrar();
+    const tamanho = fs.statSync(path.join(pasta, "leituras.log")).size;
+    assert.ok(tamanho < 300 * 1024, "arquivo de " + tamanho + " bytes");
+});
+
+test("registro: podarPorIdade apaga as linhas com mais de 7 dias, mantém as continuações e grava com CRLF", () => {
+    const pasta = tmp();
+    const arq = path.join(pasta, "consulta-estoque.log");
+    const agora = Date.now();
+    const L = (dias, msg) => Registro.carimbo(new Date(agora - dias * DIA)) + " [INFO] " + msg;
+    fs.writeFileSync(arq, [L(20, "antiga A"), "continuação da A", L(9, "antiga B"), "", "\u0000\u0000\u0000", L(6, "recente C"), "continuação da C", L(0.1, "recente D")].join("\r\n") + "\r\n");
+    const r = Registro.podarPorIdade(arq, { agora });
+    assert.deepStrictEqual(r, { removidas: 5, apagado: false });
+    const texto = fs.readFileSync(arq, "utf8");
+    assert.ok(texto.endsWith("\r\n"));
+    const linhas = texto.split("\r\n").filter(Boolean);
+    assert.deepStrictEqual(linhas.map(x => x.replace(/^\[[^\]]+\] \[[^\]]+\] (\[INFO\] )?/, "")), ["recente C", "continuação da C", "recente D"]);
+    assert.ok(!fs.existsSync(arq + ".podando"));
+    // Nada a apagar: o arquivo nem é tocado.
+    const antes = fs.statSync(arq);
+    assert.deepStrictEqual(Registro.podarPorIdade(arq, { agora }), { removidas: 0, apagado: false });
+    assert.strictEqual(fs.statSync(arq).mtimeMs, antes.mtimeMs);
+    // Só linhas antigas: o arquivo é apagado.
+    fs.writeFileSync(arq, L(30, "x") + "\r\n" + L(12, "y") + "\r\n");
+    assert.deepStrictEqual(Registro.podarPorIdade(arq, { agora }), { removidas: 2, apagado: true });
+    assert.ok(!fs.existsSync(arq));
+    // Prazo informado e arquivo inexistente, vazio ou binário nunca lançam erro.
+    fs.writeFileSync(arq, L(3, "a") + "\r\n" + L(1, "b") + "\r\n");
+    assert.strictEqual(Registro.podarPorIdade(arq, { agora, dias: 2 }).removidas, 1);
+    assert.deepStrictEqual(Registro.podarPorIdade(path.join(pasta, "nao-existe.log"), { agora }), { removidas: 0, apagado: false });
+    fs.writeFileSync(arq, "");
+    assert.doesNotThrow(() => Registro.podarPorIdade(arq));
+    fs.writeFileSync(arq, Buffer.from([0xff, 0xfe, 0x00, 0x0a, 0x01]));
+    assert.doesNotThrow(() => Registro.podarPorIdade(arq));
+    assert.doesNotThrow(() => Registro.podarPorIdade(pasta));   // uma pasta no lugar do arquivo
+});
+
+test("registro: linha gravada por outro processo (o vigia) durante a poda nunca se perde", () => {
+    const pasta = tmp();
+    const arq = path.join(pasta, "consulta-estoque.log");
+    const agora = Date.now();
+    const L = (dias, msg) => Registro.carimbo(new Date(agora - dias * DIA)) + " [INFO] " + msg;
+    fs.writeFileSync(arq, L(20, "antiga") + "\r\n" + L(0.1, "recente") + "\r\n");
+    const r = Registro.podarPorIdade(arq, { agora, depoisDeLer: () => fs.appendFileSync(arq, Registro.carimbo() + " [VIGIA] gravada no meio da poda\r\n") });
+    assert.deepStrictEqual(r, { removidas: 0, apagado: false }, "poda adiada para a próxima conferência");
+    const texto = fs.readFileSync(arq, "utf8");
+    assert.ok(/antiga/.test(texto) && /gravada no meio da poda/.test(texto), "nada foi perdido");
+    assert.ok(!fs.existsSync(arq + ".podando"), "sem sobras");
+    // Arquivo que só tinha linhas antigas e recebeu uma linha nova durante a poda também fica como está.
+    fs.writeFileSync(arq, L(20, "antiga") + "\r\n");
+    Registro.podarPorIdade(arq, { agora, depoisDeLer: () => fs.appendFileSync(arq, Registro.carimbo() + " [VIGIA] nova\r\n") });
+    assert.ok(fs.existsSync(arq) && /nova/.test(fs.readFileSync(arq, "utf8")));
+});
+
+test("registro: ao abrir, poda o log atual e o rotacionado; depois continua gravando e poda de tempos em tempos", async () => {
+    const pasta = tmp();
+    const arq = path.join(pasta, "consulta-estoque.log");
+    const agora = Date.now();
+    const L = (dias, msg) => Registro.carimbo(new Date(agora - dias * DIA)) + " [INFO] " + msg;
+    fs.writeFileSync(arq, L(15, "velha") + "\r\n" + L(2, "boa") + "\r\n");
+    fs.writeFileSync(arq + ".1", L(40, "rotacionada velha") + "\r\n" + L(30, "outra") + "\r\n");
+    let relogio = agora;
+    const reg = Registro.criarRegistro(pasta, { agora: () => relogio, podarACadaMs: 40 });
+    assert.ok(!fs.existsSync(arq + ".1"), "o arquivo rotacionado só tinha linhas antigas: apagado");
+    let texto = fs.readFileSync(arq, "utf8");
+    assert.ok(/boa/.test(texto) && !/velha/.test(texto));
+    reg.info("nova linha");
+    assert.ok(/nova linha/.test(fs.readFileSync(arq, "utf8")), "continua gravando depois da poda");
+    // Aplicativo aberto por semanas: a conferência periódica apaga o que passou de 7 dias.
+    relogio = agora + 6 * DIA;                         // "boa" (2 dias atrás) passa de 8 dias
+    await esperar(() => !/boa/.test(fs.readFileSync(arq, "utf8")), 3000);
+    texto = fs.readFileSync(arq, "utf8");
+    assert.ok(/nova linha/.test(texto), "a linha recente fica");
+    // Sem pasta: nada a podar, nada quebra.
+    assert.doesNotThrow(() => Registro.criarRegistro(null, { podarACadaMs: 10 }).info("só em memória"));
+});
+
 // ── Motor: uma linha por produto aberto ──────────────────────────────────────
 const CFG_BANCO = { fbHost: "10.0.0.5", fdbPath: "C:\\SMALL.FDB", fbHostFixo: true };
 const CHAVE_BANCO = "10.0.0.5|C:\\SMALL.FDB";
@@ -244,7 +389,7 @@ test("motor: a carga da lista e o produto aberto ao vivo geram linhas do log de 
     const { motor, leituras } = montarMotor({ [CHAVE_BANCO]: banco }, CFG_BANCO);
     await motor.iniciar();
     await esperar(() => motor.status().metodoEfetivo === "instantaneo" && motor.status().itens === 15);
-    assert.ok(leituras.ultimas().some(l => /lista #1 15 itens \(leitura instantânea\) tabela=ESTOQUE preço=PRECO banco=10\.0\.0\.5:C:\\SMALL\.FDB dados=\d\d\/\d\d [\d:]+ ms=\d+$/.test(l)), leituras.ultimas().join("\n"));
+    assert.ok(leituras.ultimas().some(l => /lista #1 15 itens \(leitura instantânea\) tabela=ESTOQUE preço=PRECO banco=10\.0\.0\.5:C:\\SMALL\.FDB dados=\d\d\/\d\d\/\d{4} [\d:]+ ms=\d+$/.test(l)), leituras.ultimas().join("\n"));
     banco.linhas[0].PRECO = 29.9;
     const det = await abrir(motor, "00123");
     assert.strictEqual(det.aoVivo, true);
@@ -385,7 +530,7 @@ test("motor: o estoque salvo em disco aparece como carga da lista (dados antigos
     await m2.iniciar();
     await esperar(() => leituras.ultimas().some(l => /lista #1 15 itens \(estoque salvo em disco\)/.test(l)), 3000);
     const linha = leituras.ultimas().find(l => /estoque salvo em disco/.test(l));
-    assert.match(linha, /tabela=ESTOQUE preço=PRECO banco=10\.0\.0\.5:C:\\SMALL\.FDB dados=\d\d\/\d\d [\d:]+$/);
+    assert.match(linha, /tabela=ESTOQUE preço=PRECO banco=10\.0\.0\.5:C:\\SMALL\.FDB dados=\d\d\/\d\d\/\d{4} [\d:]+$/);
     const det = await abrir(m2, "00123");
     assert.ok(det);
     assert.match(leituras.ultimas().filter(l => /item cod=00123/.test(l)).pop(), /via=lista .*lista=#1 /);

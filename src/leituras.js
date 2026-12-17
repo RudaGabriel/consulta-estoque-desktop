@@ -8,9 +8,11 @@
  *              depois (código, código de barras, preço e estoque lidos, de qual carga da lista, se
  *              o valor foi relido do banco naquele instante ou veio da lista e por quê, quais
  *              colunas mudaram entre a lista e o banco, cadastros repetidos, datas do cadastro e o
- *              texto lido pelo leitor). Guarda só as últimas 150 linhas (cerca de 25 KB; no máximo 45 KB), em
- *              memória e no arquivo leituras.log da pasta de dados, gravado no máximo a cada 8
- *              segundos. Nunca recebe nem grava senhas e nunca lança erro.
+ *              texto lido pelo leitor). Guarda só as últimas 1000 linhas E no máximo 7 dias (o que
+ *              vier primeiro; cerca de 170 KB, no máximo 300 KB), em memória e no arquivo
+ *              leituras.log da pasta de dados, gravado no máximo a cada 8 segundos. As linhas
+ *              mais antigas que 7 dias são apagadas ao abrir, ao registrar e a cada 6 horas.
+ *              Nunca recebe nem grava senhas e nunca lança erro.
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
@@ -22,15 +24,29 @@ const path = require("path");
 
 const VERSAO = "1.0.0";
 const ARQUIVO = "leituras.log";
-const MAX_LINHAS = 150;
+const MAX_LINHAS = 1000;
+const RETENCAO_DIAS = 7;         // idade máxima das linhas (também o limite do espaço em disco do usuário)
+const PODAR_A_CADA_MS = 6 * 3600 * 1000;
+const DIA_MS = 86400000;
 const MAX_CARACTERES = 300;      // por linha
 const ESPERA_GRAVAR_MS = 8000;
 
 const p2 = n => String(n).padStart(2, "0");
 
-/** "17/12 10:32:05" (hora local). */
+/** "17/12/2026 10:32:05" (hora local; o ano permite apagar as linhas com mais de 7 dias). */
 function quando(d) {
-    return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+    return p2(d.getDate()) + "/" + p2(d.getMonth() + 1) + "/" + d.getFullYear() + " " + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+}
+
+const PREFIXO = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2}) /;
+
+/** Instante (ms) no começo de uma linha do registro, ou NaN se a linha não começa por data e hora válidas. */
+function instanteDaLinha(linha) {
+    const m = PREFIXO.exec(String(linha));
+    if (!m) return NaN;
+    const [d, mes, a, h, mi, se] = m.slice(1).map(Number);
+    if (mes < 1 || mes > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59) return NaN;
+    return new Date(a, mes - 1, d, h, mi, se).getTime();
 }
 
 /** Texto numa linha só, sem caracteres de controle, com tamanho máximo. */
@@ -121,26 +137,64 @@ function criarLeituras(pasta, opcoes) {
     const o = opcoes || {};
     const agora = typeof o.agora === "function" ? o.agora : () => new Date();
     const max = Number(o.maxLinhas) > 0 ? Math.floor(Number(o.maxLinhas)) : MAX_LINHAS;
+    const dias = Number(o.retencaoDias) > 0 ? Number(o.retencaoDias) : RETENCAO_DIAS;
     const espera = o.esperaMs != null ? Math.max(0, Number(o.esperaMs)) : ESPERA_GRAVAR_MS;
+    const intervaloPoda = o.podarACadaMs != null ? Number(o.podarACadaMs) : PODAR_A_CADA_MS;
     const arquivo = pasta ? path.join(pasta, ARQUIVO) : null;
     let linhas = [];
+    let tempos = [];                 // instante de cada linha (mesma posição de `linhas`)
     let sujo = false;
     let timer = null;
+    let timerPoda = null;
     const contagem = { total: 0, vivo: 0, lista: 0, erros: 0, desde: agora().getTime() };
+    const corte = () => agora().getTime() - dias * DIA_MS;
 
-    // Retoma as linhas do uso anterior (o quiosque reabre todo dia).
+    function agendarGravacao() {
+        if (!arquivo) return;
+        sujo = true;
+        if (!timer) {
+            timer = setTimeout(gravar, espera);
+            if (timer.unref) timer.unref();
+        }
+    }
+
+    /** Apaga as linhas com mais de `dias` dias. Devolve quantas saíram. */
+    function podar() {
+        const c = corte();
+        if (!tempos.some(t => t < c)) return 0;
+        const l2 = [], t2 = [];
+        for (let k = 0; k < linhas.length; k++) if (tempos[k] >= c) { l2.push(linhas[k]); t2.push(tempos[k]); }
+        const n = linhas.length - l2.length;
+        linhas = l2; tempos = t2;
+        if (n) agendarGravacao();
+        return n;
+    }
+
+    // Retoma as linhas do uso anterior (o quiosque reabre todo dia), já sem as de mais de 7 dias.
     if (arquivo) {
         try {
-            linhas = fs.readFileSync(arquivo, "utf8").split(/\r?\n/).map(l => limpar(l, MAX_CARACTERES)).filter(Boolean).slice(-max);
-        } catch (_) { linhas = []; }
+            const c = corte();
+            const lidas = fs.readFileSync(arquivo, "utf8").split(/\r?\n/).map(l => limpar(l, MAX_CARACTERES)).filter(Boolean);
+            for (const l of lidas) {
+                const t = instanteDaLinha(l);
+                if (!isNaN(t) && t >= c) { linhas.push(l); tempos.push(t); }
+            }
+            if (linhas.length > max) { linhas = linhas.slice(-max); tempos = tempos.slice(-max); }
+            if (linhas.length !== lidas.length) agendarGravacao();   // o arquivo tinha linhas antigas ou ilegíveis
+        } catch (_) { linhas = []; tempos = []; }
+    }
+    if (arquivo && intervaloPoda > 0) {
+        timerPoda = setInterval(podar, intervaloPoda);
+        if (timerPoda.unref) timerPoda.unref();
     }
 
     function gravar() {
         if (timer) { clearTimeout(timer); timer = null; }
         if (!arquivo || !sujo) return;
         sujo = false;
-        const texto = linhas.join("\r\n") + "\r\n";
         try {
+            if (!linhas.length) { try { fs.unlinkSync(arquivo); } catch (_) {} return; }   // nada a guardar: sem arquivo
+            const texto = linhas.join("\r\n") + "\r\n";
             fs.mkdirSync(pasta, { recursive: true });
             const tmp = arquivo + ".tmp";
             fs.writeFileSync(tmp, texto, "utf8");
@@ -152,18 +206,15 @@ function criarLeituras(pasta, opcoes) {
     function registrar(ev) {
         try {
             const e = ev && typeof ev === "object" ? ev : {};
-            linhas.push(formatarLinha(e, agora()));
-            if (linhas.length > max) linhas.splice(0, linhas.length - max);
+            const quandoEv = agora();
+            linhas.push(formatarLinha(e, quandoEv));
+            tempos.push(quandoEv.getTime());
+            if (linhas.length > max) { linhas.splice(0, linhas.length - max); tempos.splice(0, tempos.length - max); }
+            if (tempos[0] < corte()) podar();
             contagem.total++;
             if (e.tipo === "item") contagem[e.via === "vivo" ? "vivo" : "lista"]++;
             if (e.tipo === "erro") contagem.erros++;
-            if (arquivo) {
-                sujo = true;
-                if (!timer) {
-                    timer = setTimeout(gravar, espera);
-                    if (timer.unref) timer.unref();
-                }
-            }
+            agendarGravacao();
         } catch (_) { /* o registro nunca pode atrapalhar a consulta */ }
     }
 
@@ -174,9 +225,10 @@ function criarLeituras(pasta, opcoes) {
         ultimas: n => (n > 0 ? linhas.slice(-Math.floor(n)) : linhas.slice()),
         /** Contagem desde que o aplicativo abriu. */
         resumo: () => Object.assign({}, contagem),
+        podar,
         gravar,
-        encerrar: gravar
+        encerrar() { if (timerPoda) { clearInterval(timerPoda); timerPoda = null; } gravar(); }
     };
 }
 
-module.exports = { VERSAO, ARQUIVO, MAX_LINHAS, criarLeituras, formatarLinha, quando };
+module.exports = { VERSAO, ARQUIVO, MAX_LINHAS, RETENCAO_DIAS, criarLeituras, formatarLinha, quando, instanteDaLinha };

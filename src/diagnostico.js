@@ -114,6 +114,7 @@ function montarDiagnostico(d) {
     L.push("   via=vivo: valor relido do banco naquele instante; via=lista: valor da última leitura (o motivo vem entre parênteses).");
     L.push("   lista=#N: carga da lista usada (veja a linha \"lista #N\"); mudou=: colunas que diferiam entre a lista e o banco; rep=: cadastros com o mesmo código;");
     L.push("   q=: texto lido pelo leitor; alt= e venda=: datas do cadastro; idade=: há quanto tempo a lista foi lida.");
+    L.push("   O registro guarda no máximo 7 dias (as últimas 1000 leituras); aqui constam as 40 mais recentes.");
     const leit = (Array.isArray(x.leituras) ? x.leituras : []).slice(-MAX_LINHAS_LEITURAS);
     if (!leit.length) L.push("   Nenhuma leitura registrada.");
     leit.forEach(l => L.push("   " + l));

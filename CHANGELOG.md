@@ -23,7 +23,7 @@ Versões em uso hoje:
 | [`src/copia-gbak.js`](#srccopia-gbakjs) | 1.3.0 |
 | [`src/config.js`](#srcconfigjs) | 1.7.0 |
 | [`src/vigia.js`](#srcvigiajs) | 1.1.0 |
-| [`src/registro.js`](#srcregistrojs) | 1.0.0 |
+| [`src/registro.js`](#srcregistrojs) | 1.1.0 |
 | [`src/leituras.js`](#srcleiturasjs) | 1.0.0 |
 | [`src/diagnostico.js`](#srcdiagnosticojs) | 1.0.0 |
 | [`src/demo.js`](#srcdemojs) | 1.2.1 |
@@ -46,10 +46,11 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 
 **Log de leitura e diagnóstico para achar a causa de valores antigos.**
 
-- **Leituras recentes** (*Configurações → Diagnóstico*, área livre): uma linha de pares `chave=valor` por produto aberto no cartão, para cruzar depois com outras informações: código, código de barras, referência, descrição, preço e estoque, o valor que a lista tinha quando a leitura ao vivo trouxe outro (`lista R$…`), se o valor foi **relido ao vivo** do banco naquele instante (`via=vivo`) ou veio da **lista** da última leitura (`via=lista`, com a idade do dado e o motivo de não ter sido relido, como "releitura desligada", "cópia do banco não relê" ou "releitura falhou"), a carga da lista usada (`lista=#N`), o modo, as **colunas que mudaram** entre a lista e o banco (`mudou=`, só os nomes), cadastros repetidos (`rep=`, `repBarras=`), as datas do cadastro (`alt=`, `venda=`) e o texto lido pelo leitor (`q=`, `achados=`). Uma linha por carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados e duração), inclusive a do **estoque salvo em disco** ao abrir, e notas na abertura do aplicativo e quando o modo, o banco ou a releitura mudam. Guarda as últimas 150 linhas (cerca de 25 KB) em `leituras.log`, na pasta de dados, e retoma depois de reabrir o aplicativo.
+- **Leituras recentes** (*Configurações → Diagnóstico*, área livre): uma linha de pares `chave=valor` por produto aberto no cartão, para cruzar depois com outras informações: código, código de barras, referência, descrição, preço e estoque, o valor que a lista tinha quando a leitura ao vivo trouxe outro (`lista R$…`), se o valor foi **relido ao vivo** do banco naquele instante (`via=vivo`) ou veio da **lista** da última leitura (`via=lista`, com a idade do dado e o motivo de não ter sido relido, como "releitura desligada", "cópia do banco não relê" ou "releitura falhou"), a carga da lista usada (`lista=#N`), o modo, as **colunas que mudaram** entre a lista e o banco (`mudou=`, só os nomes), cadastros repetidos (`rep=`, `repBarras=`), as datas do cadastro (`alt=`, `venda=`) e o texto lido pelo leitor (`q=`, `achados=`). Uma linha por carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados e duração), inclusive a do **estoque salvo em disco** ao abrir, e notas na abertura do aplicativo e quando o modo, o banco ou a releitura mudam. Guarda as últimas 1000 linhas e **no máximo 7 dias** (o que vier primeiro; cerca de 170 KB, nunca mais de 300 KB) em `leituras.log`, na pasta de dados, e retoma depois de reabrir o aplicativo.
+- **Registros com no máximo 7 dias:** o `leituras.log` e o `consulta-estoque.log` (inclusive o arquivo rotacionado `.1`) apagam as linhas com mais de 7 dias ao abrir o aplicativo e a cada 6 horas, para nunca ocuparem o espaço do disco do usuário; o tamanho também continua limitado (2 MB por arquivo no log do aplicativo, 1000 linhas no registro de leituras). Sete dias cobrem uma semana inteira de uso e um feriado prolongado em que o quiosque fica sem ninguém, e o problema costuma ser notado dentro desse prazo.
 - **Copiar o diagnóstico** (livre): copia um texto único com a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver, e confirmação): copia o mesmo texto e abre, no navegador, a página de novo comentário do projeto; basta colar (Ctrl+V), conferir e enviar. Nada é enviado automaticamente.
 - **Privacidade do diagnóstico:** nenhuma senha (a do Firebird e a do administrador nunca entram) e nada que identifique a pessoa (a pasta de dados e o nome do usuário do Windows em caminhos são ocultados). O endereço do servidor e o caminho do banco aparecem, e a tela avisa antes de enviar.
-- 144 testes (18 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de comentário e integração com o motor); tela validada no Electron 44 e 22.
+- 151 testes (25 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de comentário e integração com o motor); tela validada no Electron 44 e 22.
 
 ### 1.9.1 — 2026-12-16
 
@@ -663,6 +664,10 @@ Persistência do quiosque.
 
 Log.
 
+### 1.1.0 — 2026-12-17
+
+**Retenção de no máximo 7 dias.** `podarPorIdade(arquivo)` apaga as linhas com mais de 7 dias (a linha sem data acompanha a anterior; linhas vazias ou só com caracteres nulos são descartadas; arquivo que ficaria vazio é apagado) no log atual e no rotacionado (`.1`), ao abrir e a cada 6 horas. Se outro processo (o vigia) gravar no arquivo durante a poda, o arquivo não é alterado e a poda fica para a próxima conferência, para nenhuma linha se perder.
+
 ### 1.0.0 — 2026-11-09
 
 **Primeira versão.** `consulta-estoque.log` com rotação em 2 MB e as últimas 400 linhas em memória para a tela de Diagnóstico.
@@ -675,7 +680,7 @@ Log de leitura compacto (uma linha por produto aberto e por carga da lista).
 
 ### 1.0.0 — 2026-12-17
 
-**Primeira versão.** `criarLeituras(pasta)`: anel de 150 linhas (cerca de 25 KB; até 300 caracteres por linha, sem quebras de linha nem caracteres de controle) em memória e em `leituras.log`; gravação adiada (no máximo uma a cada 8 s, por arquivo temporário e troca) e final em `encerrar()`; relê o arquivo ao abrir; nunca lança erro (disco cheio, pasta sem permissão ou arquivo estragado só desligam a gravação). Contadores (total, ao vivo, da lista, erros).
+**Primeira versão.** `criarLeituras(pasta)`: anel de 1000 linhas e 7 dias (cerca de 170 KB; até 300 caracteres por linha, com data completa — dia, mês e ano —, sem quebras de linha nem caracteres de controle) em memória e em `leituras.log`; gravação adiada (no máximo uma a cada 8 s, por arquivo temporário e troca) e final em `encerrar()`; relê o arquivo ao abrir; nunca lança erro (disco cheio, pasta sem permissão ou arquivo estragado só desligam a gravação). Contadores (total, ao vivo, da lista, erros). Retenção: ao abrir, ao registrar e a cada 6 horas (temporizador que não segura o encerramento) apaga as linhas com mais de 7 dias; sem nenhuma linha guardada, o arquivo é apagado.
 
 ---
 
