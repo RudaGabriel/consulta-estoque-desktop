@@ -1,7 +1,7 @@
 "use strict";
 /**
  * estoque-dados.js
- * @version 1.2.1
+ * @version 1.3.0
  * @author Ruda Gabriel
  * @description Lê a tabela de produtos (ESTOQUE) e monta o
  *              "retrato" do estoque em memória, pronto para a busca.
@@ -13,20 +13,20 @@
  * do sistema de gestão não declara charset e tem acentos.
  *
  * Funções puras (sem banco): indexar, fonteDe, resumo, detalhe, acharIndice,
- * paraDisco/doDisco, csv. Com banco: lerCatalogo, carregarTabela, lerItem,
- * temTabelaProduto — sempre por conexão blindada (somente leitura).
+ * paraDisco/doDisco, csv, colunasDeFrescor. Com banco: lerCatalogo, carregarTabela, lerItem,
+ * temTabelaProduto, lerFrescor — sempre por conexão blindada (somente leitura).
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.2.1 — lerItem: com código repetido na tabela, só devolve a linha do mesmo produto
- *           (mesma descrição); na dúvida, nenhuma (antes aplicava a primeira linha lida,
- *           que podia ser de outro produto).
+ *   1.3.0 — lerFrescor(): data mais recente da atividade (venda, na falta dela alteração ou cadastro)
+ *           da tabela de produtos, com as colunas de data descobertas pelo tipo e pelo nome (sem lista
+ *           fixa), para a busca do banco escolher, entre vários bancos, o que está em uso.
  */
 
 const Busca = require("./estoque-busca.js");
 const { consultar, decodificarTexto } = require("./firebird.js");
 
-const VERSAO = "1.2.1";
+const VERSAO = "1.3.0";
 const FORMATO_DISCO = 1;
 const TABELAS = ["ESTOQUE", "PRODUTOS", "PRODUTO", "CADPRO", "MERCADORIAS"];
 
@@ -69,7 +69,7 @@ const campoLinha = (row, nome) => {
 };
 
 // ── Situação (ativo/inativo) ─────────────────────────────────────────────────
-/** Item ativo? null = não dá para saber. */
+/** Item ativo? null = não é possível saber. */
 function lerAtivo(papel, v) {
     if (!papel || v == null || v === "") return null;
     const s = normalizar(v);
@@ -145,6 +145,72 @@ async function temTabelaProduto(db) {
         "SELECT TRIM(RDB$RELATION_NAME) AS T FROM RDB$RELATIONS WHERE TRIM(RDB$RELATION_NAME) IN ('" + TABELAS.join("','") + "')", [], 15000);
     return (r || []).some(x => TABELAS.indexOf(String(campoLinha(x, "T") || "").trim().toUpperCase()) >= 0);
 }
+
+// ── Frescor: data da atividade mais recente do banco ─────────────────────────
+// Cada sistema nomeia as colunas de data de um jeito (venda, saída, alteração, atualização...). Em vez
+// de uma lista fixa, as colunas de DATA da tabela de produtos são escolhidas pelo TIPO (DATE/TIMESTAMP)
+// e pelo trecho do nome, sem diferenciar acentos, maiúsculas e separadores.
+const FRESCOR_EXCLUIR = /VENC|VALID|EXPIR|PRAZO|PREVIS|NASC|AGEND|FUTUR|(^|_)DUE(_|$)|BIRTH/;
+const FRESCOR_GRUPOS = [
+    { prioridade: 1, re: /VEND|SAIDA|SALE|SOLD|MOVIM|EMISS/ },
+    { prioridade: 3, re: /COMPRA|ENTRADA|CADASTR|CRIAC|CREAT|INCLUS|INSERT/ },   // antes da 2: "ULT_COMPRA" é compra
+    { prioridade: 2, re: /ALTER|ATUALIZ|MODIFIC|UPDAT|CHANG|(^|_)ULT|LAST|RECENT/ }
+];
+const nomeSimples = n => String(n || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+
+/**
+ * Puro: colunas de data do catálogo que medem a atividade do banco, da melhor para a pior (no máximo
+ * uma por grupo: 1 venda/saída/movimento, 2 alteração/atualização, 3 compra/entrada/cadastro).
+ * Só colunas DATE (12) ou TIMESTAMP (35) contam; colunas numéricas ou de texto são ignoradas mesmo
+ * que o nome sugira uma data, e nomes de vencimento, validade, prazo e semelhantes são excluídos.
+ * As colunas dos papéis conhecidos (última venda, alteração) têm preferência dentro do grupo.
+ */
+function colunasDeFrescor(cat) {
+    if (!cat || !Array.isArray(cat.cols)) return [];
+    const papeis = cat.papeis || {};
+    const melhorDoGrupo = {};
+    cat.cols.forEach((c, pos) => {
+        if (!c || (c.tp !== 12 && c.tp !== 35)) return;
+        const n = nomeSimples(c.nome);
+        if (!n || FRESCOR_EXCLUIR.test(n)) return;
+        const g = FRESCOR_GRUPOS.find(x => x.re.test(n));
+        let prioridade = g ? g.prioridade : 0;
+        if (c.nome === papeis.ultVenda) prioridade = 1;
+        else if (c.nome === papeis.alteracao && (!prioridade || prioridade > 2)) prioridade = 2;
+        if (!prioridade) return;
+        const papel = c.nome === papeis.ultVenda || c.nome === papeis.alteracao ? 0 : 1;
+        const atual = melhorDoGrupo[prioridade];
+        if (!atual || papel < atual.papel) melhorDoGrupo[prioridade] = { nome: c.nome, papel, pos };
+    });
+    return Object.keys(melhorDoGrupo).map(Number).sort((a, b) => a - b).map(k => melhorDoGrupo[k].nome);
+}
+
+/**
+ * Data mais recente (ms) da atividade na tabela de produtos e a coluna que a deu: mostra se o banco é
+ * o que está em uso (vendas de hoje) ou uma cópia parada. Vale a primeira coluna, na ordem de
+ * colunasDeFrescor (venda antes de alteração: uma cópia parada pode ter alterações recentes por rotinas
+ * de importação), que traga alguma data. Datas além de 2 dias no futuro (cadastro ou relógio errado)
+ * são ignoradas. { ms: 0, coluna: "" } = sem como saber (sem coluna de data, tabela vazia ou consulta
+ * com falha: cada consulta falha isoladamente e a seguinte ainda é tentada). Só SELECT, com prazo;
+ * nunca lança erro. CURRENT_TIMESTAMP (e não CURRENT_DATE) funciona também em bancos de dialeto 1.
+ */
+async function lerFrescorDetalhe(db) {
+    const nada = { ms: 0, coluna: "" };
+    let cat = null;
+    try { cat = await lerCatalogo(db); } catch (_) { return nada; }
+    if (!cat || !cat.tabela) return nada;
+    for (const nome of colunasDeFrescor(cat)) {
+        try {
+            const sql = "SELECT MAX(" + aspas(nome) + ") AS M FROM " + aspas(cat.tabela) + " WHERE " + aspas(nome) + " <= CURRENT_TIMESTAMP + 2";
+            const r = await consultar(db, sql, [], 12000);
+            const v = campoLinha((r || [])[0], "M");
+            const t = v instanceof Date ? v.getTime() : (v ? Date.parse(String(v)) : NaN);
+            if (isFinite(t) && t > Date.UTC(1990, 0, 1)) return { ms: t, coluna: nome };
+        } catch (_) { /* esta coluna falhou: tenta a seguinte */ }
+    }
+    return nada;
+}
+async function lerFrescor(db) { return (await lerFrescorDetalhe(db)).ms; }
 
 // ── SELECT da tabela ─────────────────────────────────────────────────────────
 /** Puro: SELECT de todas as colunas úteis (texto como bytes, blob de texto resumido, binário fora). */
@@ -386,7 +452,7 @@ function csv(r, indices) {
 
 module.exports = {
     VERSAO, TABELAS, PAPEIS, FORMATO_DISCO,
-    interpretarCatalogo, lerCatalogo, temTabelaProduto, montarSelect, converterLinha, carregarTabela,
+    interpretarCatalogo, lerCatalogo, temTabelaProduto, colunasDeFrescor, lerFrescorDetalhe, lerFrescor, montarSelect, converterLinha, carregarTabela,
     montarRetrato, indexar, fonteDe, resumo, detalhe, acharIndice, lerItem, aplicarLinha,
     paraDisco, doDisco, csv, lerAtivo, decidirAtivo
 };

@@ -1,5 +1,5 @@
 // Consulta Estoque — ferramentas/descobrir-preco.js
-// @version 1.2.0
+// @version 1.2.1
 // @author Ruda Gabriel
 // Histórico completo das versões: CHANGELOG.md no repositório.
 //
@@ -19,7 +19,7 @@
 // Uso (Node.js 20 ou posterior, na pasta do projeto; `npm install --omit=dev` uma vez):
 //   node ferramentas/descobrir-preco.js --produto "arroz 5kg" --preco 25,90
 //   node ferramentas/descobrir-preco.js --produto 00123 --preco 25,90 --saida relatorio.txt
-// Sem --caminho, o banco é PROCURADO sozinho, com o mesmo método do aplicativo: primeiro na rede,
+// Sem --caminho, o banco é PROCURADO automaticamente, com o mesmo método do aplicativo: primeiro na rede,
 // depois neste computador. Porta, administrador e senha não informados valem os padrões do
 // Firebird (3050, SYSDBA e masterkey). Para informar o banco: --caminho (SERVIDOR:C:\pasta\SMALL.FDB),
 // --porta, --usuario e --senha. O config.json do aplicativo é procurado em todos os usuários do
@@ -39,7 +39,7 @@ const Busca = require('../src/estoque-busca.js');
 const Config = require('../src/config.js');
 const Localizar = require('../src/localizar-banco.js');
 
-const VERSAO = '1.2.0';
+const VERSAO = '1.2.1';
 const MAX_PRODUTOS = 3;             // produtos detalhados no relatório
 const MAX_ANALISADOS = 10;          // produtos considerados na comparação das colunas
 const MAX_DUPLICADOS = 10;          // cadastros parecidos listados por produto
@@ -436,7 +436,7 @@ function montarRelatorio(a, ctx) {
     } else {
         L.push('   config.json: ' + c.config.arquivo + (c.config.outros && c.config.outros.length ? ' (também existem: ' + c.config.outros.join(' | ') + ')' : ''));
         L.push('   Modo do aplicativo: ' + cfgApp.modo + (cfgApp.modo === 'copia' ? ' (método ' + cfgApp.metodoCopia + ')' : '') +
-            ' | Servidor fixo: ' + (cfgApp.fbHostFixo ? 'sim' : 'não') + ' | Endereço achado automaticamente: ' + (cfgApp.fbHostAuto ? 'sim' : 'não'));
+            ' | Servidor fixo: ' + (cfgApp.fbHostFixo ? 'sim' : 'não') + ' | Endereço encontrado automaticamente: ' + (cfgApp.fbHostAuto ? 'sim' : 'não'));
         if (!app || !app.banco) L.push('   O aplicativo ainda não tem banco configurado.');
         else {
             L.push('   Banco do aplicativo: ' + app.banco.host + ':' + app.banco.porta + ' ' + app.banco.caminho);
@@ -449,7 +449,7 @@ function montarRelatorio(a, ctx) {
                 else {
                     L.push('   Itens: ' + l.itens + ' | Coluna de preço lida: ' + (l.colunaPreco || '(nenhuma)'));
                     l.recencia.forEach(x => L.push('   ' + x.nome + ' mais recente: ' + dataBr(x.maisRecente)));
-                    if (!l.produtos.length) L.push('   O produto pesquisado não foi achado neste banco.');
+                    if (!l.produtos.length) L.push('   O produto pesquisado não foi encontrado neste banco.');
                     l.produtos.forEach(pr => L.push('   Produto ' + f2(pr.codigo) + ' — ' + f2(pr.descricao) + ': ' + (l.colunaPreco || 'PRECO') + ' = ' + f2(pr.preco) + (pr.antigo ? '  ☆ (é o valor que o aplicativo mostra)' : '')));
                 }
             }
@@ -577,6 +577,7 @@ async function lerContexto(db) {
  * compartilhadas e rede, sempre com prazo). Cada candidato é aberto SÓ para leitura, com a porta, o
  * administrador e a senha de `base`, e precisa ter a tabela de produtos.
  * A busca não recebe o endereço do config.json: ela mostra onde o banco atual realmente está.
+ * Havendo mais de um banco que abre, vale o de atividade mais recente (como no aplicativo).
  * Devolve { achado, mensagem, outros, buscados[] } (buscados: candidatos testados, para o relatório).
  */
 async function procurarBanco(driver, base, d, escrever) {
@@ -586,7 +587,11 @@ async function procurarBanco(driver, base, d, escrever) {
         let res;
         try {
             db = await FB.conectar(driver, { host, porta: base.porta, caminho, usuario: base.usuario, senha: base.senha }, 12000);
-            res = (await Dados.temTabelaProduto(db)) ? { ok: true } : { ok: false, motivo: 'o banco abriu, mas não tem a tabela de produtos' };
+            if (await Dados.temTabelaProduto(db)) {
+                // Data da atividade mais recente: com vários bancos que abrem, a busca escolhe o em uso, como o aplicativo.
+                const fr = await Dados.lerFrescorDetalhe(db);
+                res = { ok: true, frescor: fr.ms, frescorColuna: fr.coluna };
+            } else res = { ok: false, motivo: 'o banco abriu, mas não tem a tabela de produtos' };
         } catch (e) {
             const t = FB.tipoErro(e);
             res = { ok: false, auth: t === 'auth', inacessivel: t === 'inacessivel', motivo: String(FB.mensagemDe(e)).slice(0, 160) };
@@ -636,7 +641,7 @@ const AJUDA = [
     'Diagnóstico de preço do Consulta Estoque (somente leitura).',
     '',
     'Uso: node ferramentas/descobrir-preco.js --produto "<código, código de barras ou nome>" --preco <preço novo>',
-    'Sem --caminho, o banco é procurado sozinho: primeiro na rede, depois neste computador.',
+    'Sem --caminho, o banco é procurado automaticamente: primeiro na rede, depois neste computador.',
     '',
     'Opções:',
     '  --produto       código, código de barras ou nome (palavras da descrição), ex.: "arroz 5kg"',
@@ -701,9 +706,9 @@ async function principal(argv, deps) {
             const doApp = bancoDoApp(config);
             escrever('');
             escrever((r && r.mensagem) || 'O banco não foi encontrado pela busca automática.');
-            ((r && r.outros) || []).forEach(o => escrever('   Outro arquivo .FDB achado: ' + (o.exibir || (o.host + ':' + o.caminho))));
+            ((r && r.outros) || []).forEach(o => escrever('   Outro arquivo .FDB encontrado: ' + (o.exibir || (o.host + ':' + o.caminho))));
             if (!doApp) {
-                escrever('Rode de novo informando o caminho do banco (SERVIDOR:C:\\pasta\\SMALL.FDB) e, se necessário, a porta, o administrador e a senha.');
+                escrever('Rode novamente informando o caminho do banco (SERVIDOR:C:\\pasta\\SMALL.FDB) e, se necessário, a porta, o administrador e a senha.');
                 return 1;
             }
             alvo = doApp;

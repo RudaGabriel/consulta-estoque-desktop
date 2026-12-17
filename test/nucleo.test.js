@@ -361,3 +361,105 @@ test("config: agenda da Cópia do banco (intervalo ou uma vez ao dia) e cálculo
     assert.strictEqual(Config.ultimaOcorrencia("03:00", agora), new Date(2026, 10, 15, 3, 0).getTime(), "ontem");
     assert.strictEqual(Config.ultimaOcorrencia("02:00", agora), new Date(2026, 10, 16, 2, 0).getTime(), "hoje");
 });
+
+// ---- Frescor do banco: data da atividade mais recente (usada para escolher o banco em uso) ----
+const DIA_MS = 86400000;
+const atras = dias => new Date(Date.now() - dias * DIA_MS);
+const { COLS: COLS_BASE } = require("./fb-falso.js");
+const comColunas = extras => COLS_BASE.concat(extras);
+const COL_DATA = n => ({ n, tp: 35, tam: 8 });
+async function abrirBancoFrescor(banco) {
+    const falso = criarFbFalso({ "h|X.FDB": banco });
+    const db = await FB.conectar(FB.blindar(falso, 2), { host: "h", caminho: "X.FDB" }, 2000);
+    return { db, falso };
+}
+
+test("colunasDeFrescor: descobre as colunas de data pelo tipo e pelo nome, sem lista fixa (português, inglês, com e sem acento)", () => {
+    const c = (nome, tp) => ({ nome, tp: tp === undefined ? 35 : tp });
+    const cat = (cols, papeis) => ({ cols, papeis: papeis || {} });
+    // Venda primeiro, depois alteração, depois compra/cadastro; vencimento fora; coluna numérica fora.
+    assert.deepStrictEqual(Dados.colunasDeFrescor(cat([c("CODIGO", 37), c("ULT_COMPRA"), c("DT_VENCIMENTO"), c("ULT_VENDA"), c("ALTERADO", 8), c("DATA_ATUALIZACAO"), c("DATA_CADASTRO", 12)],
+        { ultVenda: "ULT_VENDA", alteracao: "ALTERADO" })), ["ULT_VENDA", "DATA_ATUALIZACAO", "ULT_COMPRA"]);
+    assert.deepStrictEqual(Dados.colunasDeFrescor(cat([c("last_updated"), c("sold_at"), c("Data_Emissão"), c("created_at"), c("valid_until")])), ["sold_at", "last_updated", "created_at"]);
+    assert.deepStrictEqual(Dados.colunasDeFrescor(cat([c("Saída em"), c("Modificação")])), ["Saída em", "Modificação"]);
+    // Só colunas de data (DATE 12 e TIMESTAMP 35); texto e número com nome de data não contam; TIME (13) também não.
+    assert.deepStrictEqual(Dados.colunasDeFrescor(cat([c("ULT_VENDA", 37), c("DATA_ALTERACAO", 8), c("HORA_VENDA", 13), c("DT_VENDA", 12)])), ["DT_VENDA"]);
+    // Sem pistas, sem colunas, catálogo nulo ou malformado: lista vazia, sem erro.
+    assert.deepStrictEqual(Dados.colunasDeFrescor(cat([c("QTD", 8), c("DATA_VALIDADE"), c("NASCIMENTO"), c("OBSERVACAO", 37)])), []);
+    assert.deepStrictEqual(Dados.colunasDeFrescor(null), []);
+    assert.deepStrictEqual(Dados.colunasDeFrescor({}), []);
+    assert.deepStrictEqual(Dados.colunasDeFrescor({ cols: [null, undefined, {}] }), []);
+    // A coluna do papel conhecido tem preferência dentro do grupo, mesmo depois de outra do mesmo grupo.
+    assert.deepStrictEqual(Dados.colunasDeFrescor(cat([c("DATA_VENDA_ANTERIOR"), c("ULTIMA_VENDA")], { ultVenda: "ULTIMA_VENDA" })), ["ULTIMA_VENDA"]);
+    // Uma coluna só entra num grupo.
+    assert.strictEqual(Dados.colunasDeFrescor(cat([c("ULT_COMPRA")])).length, 1);
+});
+
+test("lerFrescor: devolve a venda mais recente (em ms), a coluna usada, e só faz SELECT com a trava de datas futuras", async () => {
+    const banco = bancoExemplo({ cols: comColunas([COL_DATA("ULT_VENDA")]) });
+    banco.linhas[0].ULT_VENDA = atras(7);
+    banco.linhas[1].ULT_VENDA = atras(1);
+    banco.linhas[2].ULT_VENDA = atras(48);
+    const { db, falso } = await abrirBancoFrescor(banco);
+    const det = await Dados.lerFrescorDetalhe(db);
+    assert.strictEqual(det.ms, banco.linhas[1].ULT_VENDA.getTime());
+    assert.strictEqual(det.coluna, "ULT_VENDA");
+    assert.strictEqual(await Dados.lerFrescor(db), det.ms);
+    assert.ok(falso.sql.every(s => /^\s*SELECT/i.test(s)), "nada além de SELECT");
+    const max = falso.sql.filter(s => /SELECT MAX/i.test(s));
+    assert.ok(max.length >= 1 && max.every(s => /WHERE "ULT_VENDA" <= CURRENT_TIMESTAMP \+ 2$/.test(s.replace(/\s+/g, " ").trim())), max.join("\n"));
+});
+
+test("lerFrescor: datas futuras absurdas são ignoradas (relógio ou cadastro com erro não decide o banco)", async () => {
+    const banco = bancoExemplo({ cols: comColunas([COL_DATA("ULT_VENDA")]) });
+    banco.linhas[0].ULT_VENDA = new Date(2099, 0, 1);
+    banco.linhas[1].ULT_VENDA = atras(10);
+    const { db } = await abrirBancoFrescor(banco);
+    assert.strictEqual(await Dados.lerFrescor(db), banco.linhas[1].ULT_VENDA.getTime());
+});
+
+test("lerFrescor: a venda tem preferência; sem coluna de venda (ou com a consulta dela falhando) vale a alteração; as duas falhando devolve 0", async () => {
+    // A venda é mais antiga que a alteração: vale a venda (uma cópia parada pode ter alterações recentes por importação).
+    const ambos = bancoExemplo({ cols: comColunas([COL_DATA("ULT_VENDA"), COL_DATA("ALTERADO")]) });
+    ambos.linhas[0].ULT_VENDA = atras(30);
+    ambos.linhas[0].ALTERADO = atras(1);
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(ambos)).db), ambos.linhas[0].ULT_VENDA.getTime());
+    // Sem coluna de venda: a alteração (data) vale.
+    const soAlt = bancoExemplo({ cols: comColunas([COL_DATA("DATA_ALTERACAO")]) });
+    soAlt.linhas[1].DATA_ALTERACAO = atras(3);
+    const r = await Dados.lerFrescorDetalhe((await abrirBancoFrescor(soAlt)).db);
+    assert.deepStrictEqual([r.ms, r.coluna], [soAlt.linhas[1].DATA_ALTERACAO.getTime(), "DATA_ALTERACAO"]);
+    // A consulta da venda falha: a seguinte ainda é tentada (a falha não descarta o resto).
+    const falhaVenda = bancoExemplo({ cols: comColunas([COL_DATA("ULT_VENDA"), COL_DATA("ALTERADO")]), erroMax: ["ULT_VENDA"] });
+    falhaVenda.linhas[0].ULT_VENDA = atras(1);
+    falhaVenda.linhas[0].ALTERADO = atras(5);
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(falhaVenda)).db), falhaVenda.linhas[0].ALTERADO.getTime());
+    // As duas falham: 0, sem lançar erro.
+    const falhaTudo = bancoExemplo({ cols: comColunas([COL_DATA("ULT_VENDA"), COL_DATA("ALTERADO")]), erroMax: ["ULT_VENDA", "ALTERADO"] });
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(falhaTudo)).db), 0);
+});
+
+test("lerFrescor: colunas com outros nomes são descobertas; vencimento e coluna numérica não entram", async () => {
+    const banco = bancoExemplo({ cols: comColunas([COL_DATA("DATA_SAIDA"), COL_DATA("DT_VENCIMENTO"), { n: "ULT_ALTERACAO", tp: 8, tam: 4 }]) });
+    banco.linhas[0].DATA_SAIDA = atras(2);
+    banco.linhas[0].DT_VENCIMENTO = atras(-1);   // amanhã: dentro da trava, mas não mede atividade
+    banco.linhas[0].ULT_ALTERACAO = 5;
+    const det = await Dados.lerFrescorDetalhe((await abrirBancoFrescor(banco)).db);
+    assert.deepStrictEqual([det.ms, det.coluna], [banco.linhas[0].DATA_SAIDA.getTime(), "DATA_SAIDA"]);
+});
+
+test("lerFrescor: sem coluna de data, sem datas, tabela desconhecida, banco que falha ou conexão nula devolve 0 e nunca lança", async () => {
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(bancoExemplo())).db), 0, "sem coluna de data");
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(bancoExemplo({ cols: comColunas([COL_DATA("ULT_VENDA")]) }))).db), 0, "coluna sem nenhuma data");
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(bancoExemplo({ semTabela: true }))).db), 0, "sem a tabela de produtos");
+    const quebrado = { query(sql, params, cb) { cb(new Error("conexão caiu")); } };
+    assert.strictEqual(await Dados.lerFrescor(quebrado), 0, "banco que falha");
+    assert.strictEqual(await Dados.lerFrescor(null), 0, "conexão nula");
+    assert.deepStrictEqual(await Dados.lerFrescorDetalhe(null), { ms: 0, coluna: "" });
+});
+
+test("lerFrescor: coluna de alteração numérica (marcador) é ignorada", async () => {
+    const banco = bancoExemplo({ cols: comColunas([{ n: "ALTERADO", tp: 8, tam: 4 }]) });
+    banco.linhas[0].ALTERADO = 1;
+    assert.strictEqual(await Dados.lerFrescor((await abrirBancoFrescor(banco)).db), 0);
+});

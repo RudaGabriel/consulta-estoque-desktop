@@ -1,16 +1,16 @@
 "use strict";
 /**
  * localizar-banco.js
- * @version 1.5.0
+ * @version 1.6.0
  * @author Ruda Gabriel
- * @description Descobre sozinho ONDE está o banco de dados (servidor +
+ * @description Descobre automaticamente ONDE está o banco de dados (servidor +
  *              caminho do SMALL.FDB), sem o usuário digitar nada.
  *
  * Meta (cfg.metaBusca, perguntada ao usuário): "rede" (padrão) testa o servidor
  * da rede primeiro e o Firebird desta máquina por último; "local" testa esta
  * máquina primeiro. Nos dois casos a busca VARRE TUDO: disco local, pastas
  * compartilhadas e a rede inteira. O nome procurado é SMALL.FDB; se não houver
- * nenhum em lugar nenhum, os outros .FDB achados voltam em `outros` para o
+ * nenhum em lugar nenhum, os outros .FDB encontrados voltam em `outros` para o
  * usuário escolher (validarOutros abre cada um, em somente leitura).
  * Etapas:
  *   1. a configuração do sistema de gestão: .ini/.cfg das pastas de programa
@@ -19,12 +19,12 @@
  *      compartilhada do servidor) e os atalhos da Área de Trabalho/Menu
  *      Iniciar que apontam para a rede — com o servidor citado neles;
  *   2. os servidores da rede: os citados nessas pistas (pelo NOME, que não
- *      muda quando o IP muda), o configurado, o nome "SERVIDOR" e os achados
+ *      muda quando o IP muda), o configurado, o nome "SERVIDOR" e os encontrados
  *      na varredura (LAN 192.168 > 10 > 172.16-31 > VPN 100.64 > outras >
  *      cabo direto 169.254);
  *   3. o SMALL.FDB nas pastas compartilhadas de todos esses servidores (as das
  *      pistas e as listadas pelo próprio servidor com "net view"). A pasta serve
- *      só para ACHAR o arquivo: o banco é aberto pelo Firebird do servidor,
+ *      só para ENCONTRAR o arquivo: o banco é aberto pelo Firebird do servidor,
  *      nunca pela pasta;
  *   4. em cada servidor, os caminhos das pistas (também em outras unidades) e
  *      os genéricos (\SMALL.FDB, \Dados, \Banco);
@@ -32,20 +32,22 @@
  *      a meta é "local").
  * Uma combinação só é aceita quando o banco ABRE e tem a tabela de produtos
  * (a validação é feita por quem chama, sempre em somente leitura). Servidor que
- * não responde na porta é descartado na hora. O .FDB achado num compartilhamento
+ * não responde na porta é descartado imediatamente. O .FDB encontrado num compartilhamento
  * nunca é aberto pela pasta (abrir .FDB por compartilhamento corrompe o banco):
  * só a lista da pasta é lida, com prazo, e só em servidor com a porta 445 aberta.
  * A busca em disco desta máquina ignora unidades de rede e de CD (a rede é
  * procurada pelos compartilhamentos). Nenhum nome de sistema, marca ou pasta de
- * instalação de terceiros é usado: só o que é achado neste computador e na rede.
+ * instalação de terceiros é usado: só o que é encontrado neste computador e na rede.
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.5.0 — Busca genérica, sem nenhum nome de pasta de instalação de terceiros: as
- *           pastas compartilhadas vêm do "net view" do servidor, o caminho no
- *           servidor sai da estrutura de pastas deste computador (a mesma pasta
- *           do compartilhamento) e das pistas em outras unidades, e o .ini é lido
- *           nas pastas de programa achadas na varredura do disco.
+ *   1.6.0 — Vários bancos no mesmo servidor (o em uso e cópias paradas): a busca compara a data da
+ *           atividade mais recente de cada banco que abre (venda, na falta dela alteração; colunas
+ *           descobertas pelo tipo e pelo nome) e escolhe o mais recente (melhorQueAbre), em vez do
+ *           primeiro que abrir; só troca por um banco mais de 2 dias mais novo, e sem data de
+ *           atividade continua valendo o primeiro. O limite de arquivos encontrados nas pastas
+ *           compartilhadas passou de 5 para 12 (cópias antigas ocupavam as vagas e o banco em uso
+ *           nem era alcançado).
  */
 
 const fs = require("fs");
@@ -53,7 +55,7 @@ const path = require("path");
 const os = require("os");
 const { execFile } = require("child_process");
 
-const VERSAO = "1.4.0";
+const VERSAO = "1.6.0";
 
 // Pastas que nunca têm o banco de dados em uso (ou são cópias feitas por programas de consulta).
 const PASTAS_IGNORADAS = new Set([
@@ -90,7 +92,7 @@ function partesDeUnc(unc) {
 }
 
 /**
- * Puro: caminhos prováveis, NO DISCO DO SERVIDOR, de um SMALL.FDB achado num
+ * Puro: caminhos prováveis, NO DISCO DO SERVIDOR, de um SMALL.FDB encontrado num
  * compartilhamento. O Windows não diz para que pasta o compartilhamento aponta,
  * então: primeiro a mesma estrutura deste computador (`estrutura`: pastas locais;
  * a que tiver uma pasta com o nome do compartilhamento dá o caminho — servidores
@@ -146,7 +148,7 @@ function extrairUncDeAtalho(buf) {
         while ((m = re.exec(t)) !== null) {
             let p = m[0].replace(/\\+$/, "");
             if (pastas.length >= 20) break;
-            if (/\.[a-z0-9]{2,4}$/i.test(p)) p = p.replace(/\\[^\\]+$/, ""); // tira o .exe
+            if (/\.[a-z0-9]{2,4}$/i.test(p)) p = p.replace(/\\[^\\]+$/, ""); // remove o nome do executável
             const h = hostDeUnc(p);
             if (!h) continue;
             if (hosts.every(x => x.toLowerCase() !== h.toLowerCase())) hosts.push(h);
@@ -173,7 +175,7 @@ function identidadesDestaMaquina() {
 
 // Pura: o banco configurado foi adotado pela busca automática e é suspeito — fora
 // da meta (desta máquina com a meta "rede", ou da rede com a meta "local") ou um
-// arquivo que não é SMALL.FDB. Nesse caso a busca roda de novo em segundo plano.
+// arquivo que não é SMALL.FDB. Nesse caso a busca roda novamente em segundo plano.
 function bancoAutoSuspeito(conf, ehLocal) {
     if (!conf || conf.fbHostAuto !== true || conf.fbHostFixo === true) return false;
     const local = typeof ehLocal === "function" ? ehLocal(conf.fbHost)
@@ -314,7 +316,7 @@ function ipsLocais(ifaces) {
 
 /**
  * Caminhos possíveis do banco no disco do SERVIDOR: o configurado, os `extras`
- * (do .ini e das pastas achadas no disco local — servidores costumam repetir a
+ * (do .ini e das pastas encontradas no disco local — servidores costumam repetir a
  * estrutura dos caixas), todos esses em outras unidades (C: a H:) e os
  * genéricos (\\SMALL.FDB, \\Dados, \\Banco). Só caminhos de SMALL.FDB.
  */
@@ -355,7 +357,7 @@ function extrairBancosDeIni(texto) {
     const reBanco = /(?:([A-Za-z0-9][\w.\-]*)(?:\/\d+)?:)?([A-Za-z]:\\[^\r\n"';=|<>]*?\.fdb)\b/gi;
     let m;
     while ((m = reBanco.exec(txt)) !== null) {
-        const host = m[1] && m[1].length > 1 ? m[1] : null; // "C" sozinho é unidade, não host
+        const host = m[1] && m[1].length > 1 ? m[1] : null; // "C" isolado é unidade, não host
         const caminho = m[2];
         const k = (host || "") + "|" + caminho.toUpperCase();
         if (vistos.has(k)) continue;
@@ -445,7 +447,7 @@ async function buscarFdbLocais(raizes, opcoes) {
     const maxProf = o.maxProf != null ? o.maxProf : 10;
     const maxArq = o.maxArquivos || 15;
     const prazo = Date.now() + (o.prazoMs || 60000);
-    // Outros .FDB (não SMALL.FDB) achados no caminho, para o usuário escolher se faltar o SMALL.FDB.
+    // Outros .FDB (não SMALL.FDB) encontrados no caminho, para o usuário escolher se faltar o SMALL.FDB.
     const outros = Array.isArray(o.outros) ? o.outros : null;
     const pastasIni = Array.isArray(o.pastasIni) ? o.pastasIni : null;
     const achados = [];
@@ -483,11 +485,70 @@ async function buscarFdbLocais(raizes, opcoes) {
     return achados.map(a => ({ caminho: a.caminho, mtime: a.mtime }));
 }
 
+const TOLERANCIA_FRESCOR_MS = 2 * 86400000;   // bancos com vendas de até 2 dias de diferença contam como iguais
+
+const dataCurta = ms => { const d = new Date(ms); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
+
+/**
+ * Como primeiraQueAbre, mas, havendo vários bancos que abrem, devolve o de dados MAIS RECENTES: a
+ * validação traz `frescor` (data da atividade mais recente do banco, em ms) e, opcionalmente,
+ * `frescorColuna` (a coluna que deu a data, só para o registro). O primeiro que abre vale quando não
+ * há como comparar (frescor ausente ou 0, como sempre foi). Com frescor, os seguintes são testados (até
+ * `maxCandidatos` bancos que abrem, em `extraMs`) e o mais recente só substitui o primeiro se for mais de
+ * 2 dias mais novo (dois bancos em uso não ficam trocando de lugar). Banco sem frescor nunca vence um
+ * banco com frescor. Devolve { combo, falhas, candidatos }.
+ * opcoes: { prazoMs, maxCandidatos, extraMs, log }.
+ */
+async function melhorQueAbre(combos, validar, opcoes) {
+    const o = opcoes || {};
+    const limite = Date.now() + (o.prazoMs || 90000);
+    const maxCandidatos = o.maxCandidatos > 0 ? o.maxCandidatos : 10;
+    const extraMs = o.extraMs > 0 ? o.extraMs : 60000;
+    const log = typeof o.log === "function" ? o.log : null;
+    const falhas = [];
+    const inacessiveis = new Set();
+    const abertos = [];
+    let limiteExtra = 0;
+    for (const c of (combos || [])) {
+        const agora = Date.now();
+        if (agora > limite) break;
+        if (abertos.length && agora > limiteExtra) break;
+        if (inacessiveis.has(c.host)) continue;
+        let r = null;
+        try { r = await validar(c.host, c.caminho); }
+        catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
+        if (r && r.ok) {
+            const frescor = Number(r.frescor) > 0 ? Number(r.frescor) : 0;
+            abertos.push({ combo: c, frescor });
+            if (log) log(frescor
+                ? "Banco " + c.host + ":" + c.caminho + " — atividade mais recente registrada em " + dataCurta(frescor) + (r.frescorColuna ? " (coluna " + r.frescorColuna + ")" : "") + "."
+                : "Banco " + c.host + ":" + c.caminho + " — sem data de atividade para comparar" + (abertos.length === 1 ? "; vale o primeiro que abre." : "."));
+            if (abertos.length === 1) {
+                if (!frescor) break;               // sem como comparar: o primeiro que abre vale
+                limiteExtra = Date.now() + extraMs;
+            }
+            if (abertos.length >= maxCandidatos) break;
+            continue;
+        }
+        if (r && r.inacessivel) inacessiveis.add(c.host);
+        falhas.push({ host: c.host, caminho: c.caminho, motivo: (r && r.motivo) || "", auth: !!(r && r.auth), inacessivel: !!(r && r.inacessivel) });
+    }
+    if (!abertos.length) return { combo: null, falhas, candidatos: [] };
+    // O primeiro vale, a menos que algum outro seja mais de 2 dias mais novo: então vale o MAIS NOVO de todos.
+    let melhor = abertos[0];
+    for (const a of abertos) if (a.frescor > melhor.frescor) melhor = a;
+    if (melhor.frescor - abertos[0].frescor <= TOLERANCIA_FRESCOR_MS) melhor = abertos[0];
+    if (abertos.length > 1 && log) log(melhor === abertos[0]
+        ? "Entre " + abertos.length + " bancos que abrem, vale o primeiro (nenhum outro tem dados mais de 2 dias mais recentes)."
+        : "Entre " + abertos.length + " bancos que abrem, vale " + melhor.combo.host + ":" + melhor.combo.caminho + " (dados mais recentes: atividade em " + dataCurta(melhor.frescor) + ").");
+    return { combo: melhor.combo, falhas, candidatos: abertos };
+}
+
 /**
  * Procura o SMALL.FDB nas pastas COMPARTILHADAS da rede (caminhos UNC). Só lê a
  * lista das pastas — o arquivo nunca é aberto por aqui. Cada leitura tem prazo,
  * servidor sem a porta 445 (compartilhamento) é pulado sem tocar na pasta, e há
- * limite de profundidade, de pastas e de tempo total. Devolve os UNC achados.
+ * limite de profundidade, de pastas e de tempo total. Devolve os UNC encontrados.
  * opcoes: { hostAcessivel(host) → Promise<bool>, log, maxProf, maxPastas,
  *           maxArquivos, prazoMs, prazoPastaMs, outros (lista que recebe os
  *           outros .FDB), lerPasta (testes) }
@@ -500,7 +561,7 @@ async function buscarFdbNaRede(pastas, opcoes) {
     const log = typeof o.log === "function" ? o.log : null;
     const maxProf = o.maxProf != null ? o.maxProf : 3;
     const maxPastas = o.maxPastas || 150;
-    const maxArq = o.maxArquivos || 5;
+    const maxArq = o.maxArquivos || 12;
     const prazo = Date.now() + (o.prazoMs || 20000);
     const prazoPasta = o.prazoPastaMs || 4000;
     const hostOk = typeof o.hostAcessivel === "function" ? o.hostAcessivel : async () => true;
@@ -556,7 +617,7 @@ async function buscarFdbNaRede(pastas, opcoes) {
     return achados;
 }
 
-/** Lê os .ini/.cfg das pastas informadas (pastas de programa achadas, unidades e compartilhamentos). */
+/** Lê os .ini/.cfg das pastas informadas (pastas de programa encontradas, unidades e compartilhamentos). */
 async function lerConfiguracoesSistema(pastasExtras, log, hostDaPasta) {
     const pastas = [];
     for (const p of (pastasExtras || [])) pastas.push(p);
@@ -610,7 +671,7 @@ async function escanearSubnet(portaAberta, porta, base, limite, log) {
 
 /**
  * Procura o caminho do SMALL.FDB num servidor JÁ conhecido (o configurado pelo
- * usuário ou o achado antes): o anterior, o achado nas pastas compartilhadas
+ * usuário ou o encontrado antes): o anterior, o encontrado nas pastas compartilhadas
  * dele e os genéricos de C: a H:.
  * dep: { host, cfg, validar, portaAberta, log, extras, estrutura, compartilhamentos,
  *        buscarRede }. Não troca o servidor.
@@ -624,7 +685,7 @@ async function caminhoNoServidor(dep) {
     let aberta = false;
     try { aberta = await d.portaAberta(host, porta, 2000); } catch (_) {}
     if (!aberta) return { achado: null, falhas: [], mensagem: "O servidor " + host + " não respondeu na porta " + porta + "." };
-    // Pastas compartilhadas DESSE servidor (listadas por ele): o SMALL.FDB achado lá vira o caminho no disco dele.
+    // Pastas compartilhadas DESSE servidor (listadas por ele): o SMALL.FDB encontrado lá vira o caminho no disco dele.
     let doCompart = [];
     try {
         const smbOk = await comPrazo(Promise.resolve().then(() => d.portaAberta(host, 445, 1500)), 3000, false);
@@ -637,7 +698,7 @@ async function caminhoNoServidor(dep) {
     (Array.isArray(doCompart) ? doCompart : []).forEach(u => caminhosDoCompartilhamento(u, false, d.estrutura).forEach(c => extras.push(c)));
     (Array.isArray(d.extras) ? d.extras : []).forEach(c => extras.push(c));
     const combos = caminhosConhecidos(cfg.fdbPath, extras).map(c => ({ host, caminho: c }));
-    const r = await primeiraQueAbre(combos, d.validar, 60000);
+    const r = await melhorQueAbre(combos, d.validar, { prazoMs: 60000, log: d.log });
     if (r.combo) return { achado: r.combo, falhas: r.falhas, mensagem: "SMALL.FDB encontrado em " + host + ":" + r.combo.caminho + "." };
     const auth = r.falhas.find(f => f.auth);
     return {
@@ -647,7 +708,7 @@ async function caminhoNoServidor(dep) {
     };
 }
 
-// Puro: os outros .FDB achados (não SMALL.FDB), sem repetição, prontos para validarOutros.
+// Puro: os outros .FDB encontrados (não SMALL.FDB), sem repetição, prontos para validarOutros.
 function montarOutros(fontes, daMaquina) {
     const f = fontes || {};
     const ehDaqui = typeof daMaquina === "function" ? daMaquina : ehLocal;
@@ -703,7 +764,7 @@ async function validarOutros(dep) {
         }
         const r = await primeiraQueAbre((o.caminhos || []).map(c => ({ host: o.host, caminho: c })), d.validar, Math.max(1000, limite - Date.now()));
         if (r.combo) { out.push(Object.assign(base, { caminho: r.combo.caminho, ok: true, motivo: "" })); continue; }
-        // Mostra o motivo mais útil (abriu sem a tabela > senha > não achou).
+        // Mostra o motivo mais útil (abriu sem a tabela > senha > não encontrou).
         const f = r.falhas.find(x => /tabela/i.test(x.motivo)) || r.falhas.find(x => x.auth) || r.falhas[0];
         out.push(Object.assign(base, { ok: false, motivo: f ? (f.auth ? "usuário/senha do Firebird recusados" : /tabela/i.test(f.motivo) ? "abre, mas não tem a tabela de produtos" : "não abriu pelo Firebird") : "não abriu pelo Firebird" }));
     }
@@ -714,7 +775,8 @@ async function validarOutros(dep) {
 /**
  * Procura o banco. dep:
  *   cfg            configuração atual (fbHost, fbPorta, fdbPath, varrerRede, metaBusca)
- *   validar(h, c)  → Promise<{ ok, auth, inacessivel, motivo }> (abre em somente leitura)
+ *   validar(h, c)  → Promise<{ ok, auth, inacessivel, motivo, frescor?, frescorColuna? }> (abre em somente
+ *                    leitura; `frescor` = data da atividade mais recente do banco em ms, 0/ausente se não houver)
  *   portaAberta(h, porta, ms) → Promise<bool>
  *   log(msg)
  *   interfaces     (opcional) os.networkInterfaces()
@@ -762,7 +824,7 @@ async function localizar(dep) {
     };
     const tentar = async (combos, prazoMs) => {
         if (achado || !combos.length || cancelado()) return;
-        const r = await primeiraQueAbre(combos, validarComPorta, prazoMs);
+        const r = await melhorQueAbre(combos, validarComPorta, { prazoMs, log });
         falhas = falhas.concat(r.falhas);
         if (r.combo) achado = r.combo;
     };
@@ -901,7 +963,7 @@ async function localizar(dep) {
             for (const c of caminhosDoCompartilhamento(unc, false, estrutura)) adicionar(combos, h, c);
         }
         if (combos.length) {
-            log("Testando, pelo Firebird do servidor, o SMALL.FDB achado na pasta compartilhada...");
+            log("Testando, pelo Firebird do servidor, o SMALL.FDB encontrado na pasta compartilhada...");
             await tentar(combos, 90000);
         }
     }
@@ -928,12 +990,12 @@ async function localizar(dep) {
     else if (hostAtual && !daMaquina(hostAtual) && falhas.some(f => f.host === hostAtual && f.inacessivel))
         mensagem = "O servidor " + hostAtual + " não respondeu na porta " + porta + " e o SMALL.FDB não foi encontrado em outro servidor da rede nem neste computador. Verifique se o servidor do banco está ligado e acessível (mesma rede, cabo ou VPN).";
     else mensagem = "O SMALL.FDB não foi encontrado em lugar nenhum: o disco deste computador, as pastas compartilhadas e a rede inteira foram varridos." +
-        (outros.length ? " Foram achados " + outros.length + " outro(s) arquivo(s) .FDB — veja se algum é o banco." : " Verifique se o servidor está ligado e acessível, ou informe o endereço em Configurações → Banco de dados.");
+        (outros.length ? " Foram encontrados " + outros.length + " outro(s) arquivo(s) .FDB — verifique se algum é o banco." : " Verifique se o servidor está ligado e acessível, ou informe o endereço em Configurações → Banco de dados.");
     return { achado: null, falhas, meta, outros, mensagem };
 }
 
 module.exports = {
-    VERSAO, classificarRedes, ipsLocais, caminhosConhecidos, extrairBancosDeIni, compararLocais, primeiraQueAbre,
+    VERSAO, classificarRedes, ipsLocais, caminhosConhecidos, extrairBancosDeIni, compararLocais, primeiraQueAbre, melhorQueAbre,
     unidadesSeguras, buscarFdbLocais, lerConfiguracoesSistema, escanearSubnet, localizar, ehLocal, FDB_IGNORADOS,
     caminhoNoServidor, ehArquivoSmall, hostDeUnc, partesDeUnc, caminhosDoCompartilhamento, paisDoNome, buscarFdbNaRede,
     extrairCompartilhamentos, compartilhamentosDe, montarOutros, validarOutros, extrairUncDeAtalho, identidadesDestaMaquina, bancoAutoSuspeito, comPrazo, unidadesDeRede, pistasDeAtalhos

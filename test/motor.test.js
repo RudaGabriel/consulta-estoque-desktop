@@ -43,7 +43,7 @@ test("motor: banco configurado → carrega, busca e auto-abre o item lido pelo l
     assert.strictEqual(r.abrir.descricao, "RAÇÃO GATO 1KG");
     const r2 = motor.pesquisar({ q: "racao", enter: true });
     assert.strictEqual(r2.total, 2);
-    assert.strictEqual(r2.abrir, null, "dois resultados sem correspondência exata: não abre sozinho");
+    assert.strictEqual(r2.abrir, null, "dois resultados sem correspondência exata: não abre automaticamente");
     const r3 = motor.pesquisar({ q: "123", enter: true });
     assert.strictEqual(r3.abrir && r3.abrir.codigo, "00123", "código sem os zeros à esquerda abre o item");
     const r4 = motor.pesquisar({ q: "00125", enter: true, ativos: true });
@@ -56,7 +56,7 @@ test("motor: banco configurado → carrega, busca e auto-abre o item lido pelo l
     motor.encerrar();
 });
 
-test("motor: sem configuração → procura o banco sozinho e grava no config.json", async () => {
+test("motor: sem configuração → procura o banco automaticamente e grava no config.json", async () => {
     let chamadas = 0;
     const { motor, arquivoConfig } = montar({ "192.168.0.9|D:\\SMALL.FDB": bancoExemplo() }, null, {
         localizar: async dep => {
@@ -76,6 +76,29 @@ test("motor: sem configuração → procura o banco sozinho e grava no config.js
     motor.encerrar();
 });
 
+test("motor: a validação do banco devolve a data da última venda (frescor) para a busca preferir o banco em uso", async () => {
+    const cols = require("./fb-falso.js").COLS.concat([{ n: "ULT_VENDA", tp: 35, tam: 8 }]);
+    const emUso = bancoExemplo({ cols });
+    emUso.linhas[0].ULT_VENDA = new Date(Date.now() - 3600000);
+    const parado = bancoExemplo({ cols });
+    parado.linhas[0].ULT_VENDA = new Date(Date.now() - 47 * 86400000);
+    const resultados = {};
+    const { motor } = montar({ "10.0.0.5|C:\\NOVO\\SMALL.FDB": emUso, "10.0.0.5|C:\\VELHO\\SMALL.FDB": parado, "10.0.0.5|C:\\SEM\\SMALL.FDB": bancoExemplo() }, null, {
+        localizar: async dep => {
+            for (const c of ["C:\\NOVO\\SMALL.FDB", "C:\\VELHO\\SMALL.FDB", "C:\\SEM\\SMALL.FDB", "C:\\FALTA\\SMALL.FDB"]) resultados[c] = await dep.validar("10.0.0.5", c);
+            return { achado: { host: "10.0.0.5", caminho: "C:\\NOVO\\SMALL.FDB" }, falhas: [] };
+        }
+    });
+    await motor.iniciar();
+    await esperar(() => motor.status().itens === 15);
+    assert.strictEqual(resultados["C:\\NOVO\\SMALL.FDB"].frescor, emUso.linhas[0].ULT_VENDA.getTime());
+    assert.strictEqual(resultados["C:\\NOVO\\SMALL.FDB"].frescorColuna, "ULT_VENDA", "a coluna usada vai para o registro da busca");
+    assert.strictEqual(resultados["C:\\VELHO\\SMALL.FDB"].frescor, parado.linhas[0].ULT_VENDA.getTime());
+    assert.strictEqual(resultados["C:\\SEM\\SMALL.FDB"].frescor, 0, "banco sem coluna de venda: 0 (sem como comparar)");
+    assert.strictEqual(resultados["C:\\FALTA\\SMALL.FDB"].ok, false, "banco que não existe continua recusado");
+    motor.encerrar();
+});
+
 test("motor: servidor configurado errado → procura, SOBRESCREVE a configuração e carrega", async () => {
     const { motor, arquivoConfig } = montar({ "192.168.0.9|D:\\SMALL.FDB": bancoExemplo() }, { fbHost: "192.168.1.50", fdbPath: "C:\\SMALL.FDB" }, {
         localizar: async () => ({ achado: { host: "192.168.0.9", caminho: "D:\\SMALL.FDB" }, falhas: [] })
@@ -86,7 +109,7 @@ test("motor: servidor configurado errado → procura, SOBRESCREVE a configuraç�
     motor.encerrar();
 });
 
-test("motor: fbHostFixo=true nunca troca o servidor sozinho", async () => {
+test("motor: fbHostFixo=true nunca troca o servidor automaticamente", async () => {
     let chamadas = 0;
     const { motor } = montar({}, { fbHost: "192.168.1.50", fdbPath: "C:\\SMALL.FDB", fbHostFixo: true }, {
         localizar: async () => { chamadas++; return { achado: null, falhas: [], mensagem: "x" }; }
@@ -110,7 +133,7 @@ test("motor: senha errada não dispara busca (o banco está certo) e mostra o mo
     motor.encerrar();
 });
 
-test("motor: estoque salvo em disco aparece na hora ao reabrir, mesmo com o banco fora do ar", async () => {
+test("motor: estoque salvo em disco aparece imediatamente ao reabrir, mesmo com o banco fora do ar", async () => {
     const m1 = montar({ "10.0.0.5|C:\\SMALL.FDB": bancoExemplo() }, { fbHost: "10.0.0.5", fdbPath: "C:\\SMALL.FDB", fbHostFixo: true });
     await m1.motor.iniciar();
     await esperar(() => m1.motor.status().itens === 15 && fs.existsSync(path.join(m1.pasta, "estoque-cache.json.gz")));
@@ -121,7 +144,7 @@ test("motor: estoque salvo em disco aparece na hora ao reabrir, mesmo com o banc
     assert.strictEqual(m2.status().itens, 15);
     assert.strictEqual(m2.status().dadosDoDisco, true);
     assert.strictEqual(m2.pesquisar({ q: "areia" }).total, 1);
-    // Estoque salvo há menos de 1 minuto (reinícios seguidos): abrir não lê o banco de novo.
+    // Estoque salvo há menos de 1 minuto (reinícios seguidos): abrir não lê o banco novamente.
     await new Promise(r => setTimeout(r, 1800));
     assert.strictEqual(falso.attaches.length, 0, "abrir com o estoque recém-salvo não toca no banco");
     assert.ok(m2.status().proximaEm - Date.now() > 60 * 60000, "próxima cópia agendada para o fim do prazo");
@@ -185,13 +208,13 @@ test("motor: Instantâneo lê o banco ao abrir o aplicativo mesmo com o estoque 
     banco.linhas[0].QTD_ATUAL = 3; // venda depois da última leitura
     const { motor } = reabrir(m1, { [CHAVE_BANCO]: banco });
     await motor.iniciar();
-    assert.strictEqual(motor.pesquisar({ q: "00123" }).itens[0].qtd, 12, "ao abrir, o estoque salvo aparece na hora");
+    assert.strictEqual(motor.pesquisar({ q: "00123" }).itens[0].qtd, 12, "ao abrir, o estoque salvo aparece imediatamente");
     await esperar(() => motor.pesquisar({ q: "00123" }).itens[0].qtd === 3, 6000);
     assert.strictEqual(motor.status().dadosDoDisco, false, "o estoque salvo foi trocado pela leitura nova");
     motor.encerrar();
 });
 
-test("motor: Instantâneo com estoque salvo há menos de 1 minuto não lê de novo (reinícios seguidos)", async () => {
+test("motor: Instantâneo com estoque salvo há menos de 1 minuto não lê novamente (reinícios seguidos)", async () => {
     const banco = bancoExemplo();
     const m1 = await prepararEstoqueSalvo(banco);
     const { motor, falso } = reabrir(m1, { [CHAVE_BANCO]: banco });
@@ -404,7 +427,7 @@ test("motor: sem SMALL.FDB em lugar nenhum → status avisa, outros .FDB são te
     const cfg = Config.carregar(arquivoConfig).cfg;
     assert.strictEqual(cfg.fbHost, "SRV");
     assert.strictEqual(cfg.fdbPath, "C:\\DADOS\\LOJA.FDB");
-    assert.strictEqual(cfg.fbHostAuto, false, "escolha do usuário não é trocada sozinha");
+    assert.strictEqual(cfg.fbHostAuto, false, "escolha do usuário não é trocada automaticamente");
     assert.strictEqual(motor.status().buscaSemSmall, null);
     motor.encerrar();
 });
@@ -505,7 +528,7 @@ test("motor: Cópia do banco uma vez ao dia → próxima no horário escolhido, 
     await esperar(() => b.motor.status().itens === 15 && b.motor.status().proximaEm > Date.now() + 10 * 60000, 8000);
     const fb = b.motor.status().proximaEm - Date.now();
     assert.ok(fb > 23 * 3600000, "duas cópias seguidas evitadas: " + Math.round(fb / 60000) + " min");
-    // Voltar para intervalos usa o intervalo de novo.
+    // Voltar para intervalos usa o intervalo novamente.
     b.motor.salvarConfig({ copiaAgenda: "intervalo", copiaACadaMin: 120 });
     await esperar(() => Math.abs(b.motor.status().proximaEm - Date.now() - 120 * 60000) < 120000, 4000);
     b.motor.encerrar();

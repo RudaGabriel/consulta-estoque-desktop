@@ -7,15 +7,15 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| Aplicativo (`package.json`) | [1.10.0](#aplicativo) |
+| Aplicativo (`package.json`) | [1.10.1](#aplicativo) |
 | [`main.js`](#mainjs) | 1.7.0 |
 | [`preload.js`](#preloadjs) | 1.8.0 |
 | [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.10.0 (`app.js`); 1.8.0 (`index.html`); 1.7.0 (`estilo.css`) |
-| [`src/motor.js`](#srcmotorjs) | 1.10.0 |
+| [`src/motor.js`](#srcmotorjs) | 1.10.1 |
 | [`src/firebird.js`](#srcfirebirdjs) | 1.1.1 |
-| [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.2.1 |
+| [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.3.0 |
 | [`src/estoque-busca.js`](#srcestoque-buscajs) | 1.3.0 |
-| [`src/localizar-banco.js`](#srclocalizar-bancojs) | 1.5.0 |
+| [`src/localizar-banco.js`](#srclocalizar-bancojs) | 1.6.0 |
 | [`src/caminhos.js`](#srccaminhosjs) | 1.0.0 |
 | [`src/autoexcluir.js`](#srcautoexcluirjs) | 1.0.0 |
 | [`src/atualizacoes.js`](#srcatualizacoesjs) | 1.1.0 |
@@ -27,12 +27,12 @@ Versões em uso hoje:
 | [`src/limpeza.js`](#srclimpezajs) | 1.0.0 |
 | [`src/leituras.js`](#srcleiturasjs) | 1.0.0 |
 | [`src/diagnostico.js`](#srcdiagnosticojs) | 1.0.0 |
-| [`src/demo.js`](#srcdemojs) | 1.2.1 |
+| [`src/demo.js`](#srcdemojs) | 1.3.0 |
 | [`electron-builder.config.js`](#electron-builderconfigjs) | 1.1.0 |
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
 | [`gerar-instalador.bat`](#gerar-instaladorbat) | 1.0.0 |
 | [`ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`](#ferramentas) | 1.0.0 |
-| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.2.0 |
+| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.2.1 (`.js`); 1.2.0 (`.bat`) |
 | [`.github/workflows/build.yml`](#githubworkflowsbuildyml) | 1.4.2 |
 
 ---
@@ -42,6 +42,19 @@ Versões em uso hoje:
 ## Aplicativo
 
 Versão do Consulta Estoque (a que aparece no instalador e em *Configurações → Diagnóstico*).
+
+### 1.10.1 — 2026-12-17
+
+**A busca automática passou a escolher o banco em uso, e não uma cópia parada.**
+
+- **Causa do preço antigo encontrada:** quando o servidor guarda mais de um `SMALL.FDB` (o banco em uso e cópias antigas, por exemplo na raiz da pasta compartilhada), a busca adotava **o primeiro que abrisse**, mesmo que fosse uma cópia sem vendas recentes. O aplicativo lia corretamente esse arquivo, mas o preço novo estava em outro. Além disso, o limite de 5 arquivos encontrados nas pastas compartilhadas podia ser preenchido por cópias antigas, e o banco em uso nem era alcançado.
+- **Agora a busca compara os bancos:** cada banco que abre informa a **data da atividade mais recente** e a busca adota o de **dados mais recentes**. Só troca quando a diferença é de **mais de 2 dias**, para que dois bancos igualmente em uso não alternem, e vale o mais recente de todos (não depende da ordem). Banco sem data nunca vence um banco com data; sem data em nenhum, vale o primeiro que abrir, como antes. O registro da busca mostra a data de cada banco, a coluna usada e o escolhido.
+- **A data é descoberta automaticamente, sem lista fixa de nomes:** entre as colunas de **data** (DATE e TIMESTAMP) da tabela de produtos, o aplicativo escolhe pelo nome, na ordem: **venda, saída ou movimento**; **alteração ou atualização**; **compra, entrada ou cadastro**. Nomes em português ou em inglês, com ou sem acento. Colunas numéricas (marcadores), de texto e de vencimento, validade ou prazo são ignoradas. A venda tem preferência porque uma cópia parada pode receber alterações recentes de rotinas de importação. Cada consulta é uma leitura pequena, somente leitura, com prazo de 12 segundos; uma consulta que falha não impede a seguinte, e datas mais de 2 dias no futuro (cadastro ou relógio errado) são ignoradas.
+- **Mais arquivos examinados:** o limite de arquivos encontrados nas pastas compartilhadas passou de 5 para 12 por busca, e até 10 bancos que abrem são comparados por etapa da busca (a comparação vale entre os bancos de uma mesma etapa).
+- **A ferramenta de diagnóstico de preço** (`ferramentas/descobrir-preco.js`) passou a escolher o banco da mesma forma; antes, no mesmo cenário, relatava a cópia parada como o banco atual.
+- **Para trocar o banco de uma instalação que já está lendo uma cópia parada:** abra *Configurações → Banco de dados* e use **Procurar o banco agora** (ou, na **Seleção manual**, informe o servidor e o caminho do banco em uso). Uma instalação que já tem banco configurado e funcionando não procura novamente automaticamente.
+- Textos formais nos arquivos alterados (mensagens, comentários, testes e documentação) e cabeçalhos com apenas a entrada da versão atual.
+- 181 testes (19 novos: comparação de bancos e tolerância, descoberta das colunas de data por tipo e nome, preferência da venda, falhas isoladas e limites, datas futuras, fusos horários, integração com a busca e com o motor, `caminhoNoServidor` e a ferramenta de diagnóstico).
 
 ### 1.10.0 — 2026-12-17
 
@@ -390,6 +403,10 @@ Atualizar/F5 no modo Instantâneo pergunta "Ler o estoque do servidor agora?" (b
 
 Modos, atualização, cache em disco e auto-correção do banco.
 
+### 1.10.1 — 2026-12-17
+
+A validação do banco (`validar`) devolve também `frescor`, a data da atividade mais recente em milissegundos, e `frescorColuna`, a coluna que a deu (`Dados.lerFrescorDetalhe`), para a busca preferir o banco em uso a uma cópia parada. Banco sem coluna de data devolve 0.
+
 ### 1.10.0 — 2026-12-17
 
 Log de leitura. `item()` registra uma linha por produto aberto (`via` "vivo" ou "lista", o motivo de não reler, o tempo, a idade do dado da lista, a carga da lista usada, as colunas que mudaram entre a lista e a linha relida, cadastros repetidos, datas do cadastro e o texto lido pelo leitor, guardado por `pesquisar` com Enter por até 20 s); `trocarRetrato` e o estoque salvo em disco registram a carga da lista (número, itens, modo, tabela, coluna de preço, banco, data dos dados, duração); notas de abertura (com `versaoApp`) e de troca de modo, banco ou releitura; os erros de leitura também entram. A decisão de reler o item ao vivo passou a ter motivo (`motivoSemAoVivo`: releitura desligada, sem banco, modo sem releitura, cópia do banco não relê, servidor com falha, releitura em pausa após falha) e `itemAoVivoPermitido` ficou igual a "sem motivo". Novo `resumoLeitura()` (colunas lidas, releitura disponível, motivo e falhas seguidas) para o diagnóstico. Sem `dep.leituras`, nada muda.
@@ -470,6 +487,10 @@ Comentários sem o nome de nenhum sistema (projeto autônomo e neutro).
 
 Leitura da tabela de produtos.
 
+### 1.3.0 — 2026-12-17
+
+`colunasDeFrescor(catálogo)`: escolhe, sem lista fixa, as colunas DATE/TIMESTAMP que medem a atividade (venda, saída ou movimento; alteração ou atualização; compra, entrada ou cadastro; vencimento e semelhantes excluídos). `lerFrescorDetalhe(db)` e `lerFrescor(db)`: um `SELECT MAX(...) ... WHERE coluna <= CURRENT_TIMESTAMP + 2` somente leitura (prazo de 12 s por consulta) na primeira coluna que traga data, ignorando datas mais de 2 dias no futuro; cada consulta falha isoladamente. Nunca lança erro: sem coluna, sem datas ou com falha de leitura, devolve 0. `CURRENT_TIMESTAMP` funciona também em bancos de dialeto 1.
+
 ### 1.2.1 — 2026-12-16
 
 `lerItem(db, r, codigo, anterior)`: com código repetido na tabela, devolve só a linha do mesmo produto (mesma descrição da linha anterior); na dúvida, `null` (antes devolvia a primeira linha lida, que podia ser de outro produto).
@@ -517,6 +538,10 @@ Filtro de peso: `separarPeso` (">9kg", "> 9 kg", "<=500g", ">1,5KG"; separado an
 ## `src/localizar-banco.js`
 
 Descoberta automática do banco.
+
+### 1.6.0 — 2026-12-17
+
+`melhorQueAbre`: havendo vários `SMALL.FDB` que abrem, compara a data da atividade mais recente de cada um e adota o mais recente de todos (tolerância de 2 dias em relação ao primeiro; sem data, vale o primeiro que abre; banco sem data nunca vence um com data; até 10 bancos e 60 s extras por etapa; o registro mostra a data e a coluna de cada banco). Substitui `primeiraQueAbre` nas etapas da busca e em `caminhoNoServidor` (`primeiraQueAbre` continua exportada). O limite padrão de arquivos encontrados nas pastas compartilhadas passou de 5 para 12. `VERSAO` alinhada ao cabeçalho do arquivo (estava em 1.4.0). Textos e comentários em linguagem formal.
 
 ### 1.5.0 — 2026-11-12
 
@@ -718,6 +743,10 @@ Texto do diagnóstico de leitura e página de novo relato (issue) do projeto.
 
 Firebird simulado.
 
+### 1.3.0 — 2026-12-17
+
+Responde ao `SELECT MAX(coluna de data)` da tabela de produtos (leitura do frescor do banco), ignorando datas mais de 2 dias no futuro; `erroMax: ["COLUNA"]` simula falha nessa consulta.
+
 ### 1.2.1 — 2026-12-16
 
 Catálogo do modo de demonstração (`bancoDemo`) com produtos genéricos e coerentes (mercearia, limpeza e papelaria), sem relação com marcas ou lojas. Os bancos usados nos testes (`bancoExemplo`) não mudam.
@@ -789,6 +818,10 @@ Ferramentas de quem mantém o código (não entram no instalador): refazem as im
 ## `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`
 
 Diagnóstico de preço desatualizado, somente leitura: usa a conexão blindada do aplicativo (`src/firebird.js`) e não grava nada no banco nem exibe a senha do Firebird.
+
+### 1.2.1 — 2026-12-17
+
+A busca do banco passa a escolher, entre vários que abrem, o de atividade mais recente (a validação devolve `frescor`), como o aplicativo; antes, adotava o primeiro que abrisse e podia relatar uma cópia parada como o banco atual. Textos formais ("encontrado", "automaticamente", "novamente").
 
 ### 1.2.0 — 2026-12-16
 
