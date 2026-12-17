@@ -18,7 +18,7 @@
   <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
   <img alt="banco: somente leitura" src="https://img.shields.io/badge/banco-somente%20leitura-DC2626?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTEyIDIyczgtNCA4LTEwVjVsLTgtMy04IDN2N2MwIDYgOCAxMCA4IDEweicvPjxwYXRoIGQ9J205IDEyIDIgMiA0LTQnLz48L3N2Zz4%3D&logoColor=white">
   <img alt="funciona: sem internet" src="https://img.shields.io/badge/funciona-sem%20internet-0891B2?style=flat">
-  <img alt="testes: 151 passando" src="https://img.shields.io/badge/testes-151%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
+  <img alt="testes: 155 passando" src="https://img.shields.io/badge/testes-155%20passando-22C55E?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nbm9uZScgc3Ryb2tlPSd3aGl0ZScgc3Ryb2tlLXdpZHRoPScyLjInIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc%2BPHBhdGggZD0nTTkgMnY2TDQgMTlhMiAyIDAgMCAwIDEuOCAzaDEyLjRhMiAyIDAgMCAwIDEuOC0zTDE1IDhWMicvPjxwYXRoIGQ9J004IDJoOCcvPjxwYXRoIGQ9J003IDE1aDEwJy8%2BPC9zdmc%2B&logoColor=white">
   <img alt="licença: proprietária" src="https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-6B7280?style=flat">
 </p>
 
@@ -486,7 +486,7 @@ A trava vale **só para as conexões deste aplicativo**: o banco não é colocad
 
 O Consulta Estoque não tem servidores próprios, análises de uso nem rastreamento.
 
-- **Onde ficam os dados:** a configuração (`config.json`), o estoque salvo, o log, o registro de leituras e as cópias do banco ficam na pasta de dados deste computador (os dois registros guardam no máximo 7 dias, para não ocupar o espaço do disco) (`%APPDATA%\Consulta Estoque`, ou `ConsultaEstoque-dados` ao lado do `.exe` portátil). Nada disso sai do computador.
+- **Onde ficam os dados:** a configuração (`config.json`), o estoque salvo, o log, o registro de leituras e as cópias do banco ficam na pasta de dados deste computador (os dois registros guardam no máximo 7 dias, para não ocupar o espaço do disco). Os instaladores baixados para atualizar o aplicativo ou o Firebird ficam na pasta temporária do Windows e são apagados depois de 7 dias (`%APPDATA%\Consulta Estoque`, ou `ConsultaEstoque-dados` ao lado do `.exe` portátil). Nada disso sai do computador.
 - **Diagnóstico:** o texto do diagnóstico só sai do computador quando o administrador usa **Enviar ao GitHub** e cola o texto na página aberta; mesmo assim, o envio é feito por quem cola e confirma. Ele traz o endereço do servidor e o caminho do banco, os produtos lidos e o registro recente, nunca senhas nem a pasta de dados deste computador.
 - **Rede:** o aplicativo conversa com o servidor do banco (porta 3050 do Firebird) e, **somente para procurar versões novas** (a frequência é escolhida em *Atualizações*, que também pode ficar em *nunca*), com a página de versões do projeto no GitHub. Esse pedido não leva dados da loja, do banco nem do computador; o arquivo baixado é conferido pela impressão digital SHA-256. Sem internet, nada muda.
 - **A tela não carrega nada da internet:** fontes, imagens e scripts são todos locais.
@@ -564,7 +564,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 | Instalador | [electron-builder](https://www.electron.build) | 26.18.0 | Instalador NSIS e versão portátil, x64 e ia32 |
 | Tela | HTML5, CSS e JavaScript sem framework | — | Leve para PCs fracos; temas claro e escuro |
 | Som | Web Audio API | — | Bipe da leitura, sem arquivos de áudio |
-| Testes | `node:test` + `node:assert` | Node 20+ | 151 testes com Firebird, gbak e aplicativo simulados |
+| Testes | `node:test` + `node:assert` | Node 20+ | 155 testes com Firebird, gbak e aplicativo simulados |
 | Senha | `crypto.pbkdf2` (Node) | — | *Hash* da senha do administrador com sal, comparação em tempo constante |
 | Teste da tela | Playwright + Electron | — | Fluxo do leitor, cartão, configurações, tema e Electron 22 |
 | Imagens do README | Playwright (Chromium e Electron) | 1.63.0 | Capturas de tela reais (`npm run capturas`) e banner (`npm run marca`); só para quem mantém o código |
@@ -578,7 +578,7 @@ Uma única biblioteca em uso pelo aplicativo (`node-firebird`); o resto é o pr�
 npm test
 ```
 
-- **151 testes**, sem Firebird real:
+- **155 testes**, sem Firebird real:
   - **Firebird simulado** (`src/demo.js`): registra toda SQL e transação, para provar que nada de escrita sai;
   - **gbak simulado** (`test/mock-gbak.js`): backup, restauração, falhas e atraso.
 - **Trava de somente leitura:** comandos recusados, transação somente leitura, `node-firebird` 0.x e 1.x+.
@@ -594,7 +594,7 @@ npm test
 - **Agenda da Cópia do banco:** uma vez ao dia no horário escolhido, nunca duas cópias seguidas (menos de 1 hora), cálculo do próximo horário e do último horário diário, volta para intervalos.
 - **Caminho no servidor:** servidor informado sem o caminho, troca de servidor apaga o caminho antigo; **seleção manual** sem nenhuma busca automática.
 - **Diagnóstico de preço:** leitura de argumentos, do caminho do banco (`SERVIDOR:C:\pasta\SMALL.FDB`) e de números (`25,90`, `1.234,56`), busca do produto por código (com ou sem zeros), código de barras ou nome sem acento, comparação das colunas numéricas com o preço informado (principal e reserva), relatório sem a senha e execução completa somente leitura.
-- **Registro de leituras e diagnóstico:** linha por produto aberto (ao vivo ou da lista, com o motivo, a idade do dado, a carga da lista, as colunas que mudaram, os cadastros repetidos e o texto lido pelo leitor), notas de abertura e de troca de modo ou banco, estoque salvo em disco como carga da lista, anel de 1000 linhas e prazo de 7 dias gravados em disco e retomados, linhas antigas apagadas (também no log do aplicativo, sem perder linhas gravadas ao mesmo tempo pelo vigia), disco indisponível e arquivo estragado sem travar, diagnóstico sem senhas, sem a pasta de dados e sem o nome do usuário do Windows, endereço curto da página de novo comentário, e a integração com o motor (releitura desligada, servidor fora do ar, código repetido). **Retenção de 7 dias:** linhas antigas apagadas no registro de leituras e no log do aplicativo (inclusive o rotacionado), ao abrir, ao registrar e na conferência periódica; arquivo que fica vazio é apagado; linha gravada pelo vigia durante a poda nunca se perde.
+- **Registro de leituras e diagnóstico:** linha por produto aberto (ao vivo ou da lista, com o motivo, a idade do dado, a carga da lista, as colunas que mudaram, os cadastros repetidos e o texto lido pelo leitor), notas de abertura e de troca de modo ou banco, estoque salvo em disco como carga da lista, anel de 1000 linhas e prazo de 7 dias gravados em disco e retomados, linhas antigas apagadas (também no log do aplicativo, sem perder linhas gravadas ao mesmo tempo pelo vigia), disco indisponível e arquivo estragado sem travar, diagnóstico sem senhas, sem a pasta de dados e sem o nome do usuário do Windows, endereço curto da página de novo comentário, e a integração com o motor (releitura desligada, servidor fora do ar, código repetido). **Limpeza de instaladores antigos:** só arquivos de instalador e downloads incompletos com mais de 7 dias, só em pasta do aplicativo, nunca outros arquivos, subpastas ou atalhos, arquivo em uso não derruba a limpeza. **Retenção de 7 dias:** linhas antigas apagadas no registro de leituras e no log do aplicativo (inclusive o rotacionado), ao abrir, ao registrar e na conferência periódica; arquivo que fica vazio é apagado; linha gravada pelo vigia durante a poda nunca se perde.
 - **Atualizações:** instalação silenciosa (`/S --updated --force-run`) ou com todos os detalhes, o aplicativo é aberto depois do instalador, caminhos com aspas ou `%` recusados, comparação de versões (só maior), escolha do arquivo pela variante, arquitetura e tipo, frequência da verificação, servidor que pede para tentar mais tarde (403/429), sem internet e sem resposta (prazo), endereço sem HTTPS recusado, download conferido pelo SHA-256 (arquivo diferente apagado).
 - **Agenda persistente:** com o servidor desligado na hora da cópia diária, nova tentativa em minutos (não no dia seguinte) até concluir; cópia cancelada pelo tempo máximo tenta novamente em 30 minutos.
 - **Apagar o portátil (processos de verdade):** espera o aplicativo fechar antes de apagar, apaga o `.exe` e a pasta de dados, reconhece a pasta temporária do portátil, nunca mexe em pasta de outro programa.
@@ -622,6 +622,7 @@ npm test
 | `src/instalar-firebird.js` | Instalação ou troca do Firebird deste computador, na versão do servidor (2.5 a 5.0) |
 | `src/copia-gbak.js` | Cópia por gbak (backup + restauração somente leitura) |
 | `src/config.js`, `src/registro.js` | Configuração validada e log |
+| `src/limpeza.js` | Apaga da pasta temporária os instaladores baixados há mais de 7 dias (atualizações e Firebird) |
 | `src/leituras.js`, `src/diagnostico.js` | Registro compacto de leituras (uma linha por produto aberto) e texto do diagnóstico para copiar ou enviar ao GitHub |
 | `src/vigia.js` | Persistência: reabre o aplicativo fechado sem a senha |
 | `src/demo.js` | Firebird simulado (testes e `--demo`) |

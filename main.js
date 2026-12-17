@@ -20,6 +20,7 @@
  *   1.7.0 — Log de leitura compacto (leituras.log) e diagnóstico de leitura: o administrador
  *           copia o diagnóstico ou o envia ao GitHub (copia o texto e abre a página de novo
  *           comentário do projeto no navegador; nada é enviado automaticamente).
+ *           Instaladores baixados há mais de 7 dias saem da pasta temporária (limpeza.js).
  */
 
 const { app, BrowserWindow, ipcMain, dialog, shell, screen, powerSaveBlocker, clipboard } = require("electron");
@@ -31,6 +32,7 @@ const Config = require("./src/config.js");
 const { criarRegistro } = require("./src/registro.js");
 const Leituras = require("./src/leituras.js");
 const Diagnostico = require("./src/diagnostico.js");
+const Limpeza = require("./src/limpeza.js");
 const { criarMotor } = require("./src/motor.js");
 const FB = require("./src/firebird.js");
 const InstalarFirebird = require("./src/instalar-firebird.js");
@@ -773,6 +775,20 @@ if (!INSTANCIA_PRINCIPAL) {
         // primeira leitura do estoque); depois, conferência de hora em hora.
         setTimeout(conferirAgendaAtualizacao, 120000).unref();
         setInterval(conferirAgendaAtualizacao, 60 * 60000).unref();
+        // Instaladores baixados há mais de 7 dias (atualizações e Firebird) saem da pasta temporária:
+        // 5 minutos depois de abrir (longe da primeira leitura do estoque) e a cada 24 horas.
+        if (!DEMO) {
+            const limparInstaladores = () => {
+                let n = 0, bytes = 0;
+                for (const nome of ["ConsultaEstoque-atualizacao", "ConsultaEstoque-firebird"]) {
+                    const r = Limpeza.limparPastaAntiga(path.join(os.tmpdir(), nome));
+                    n += r.removidos; bytes += r.bytes;
+                }
+                if (n) reg.info("Limpeza: " + n + " instalador(es) baixado(s) há mais de " + Limpeza.RETENCAO_DIAS + " dias apagado(s) da pasta temporária (" + Math.round(bytes / 1048576) + " MB liberados).");
+            };
+            setTimeout(limparInstaladores, 5 * 60000).unref();
+            setInterval(limparInstaladores, 24 * 3600000).unref();
+        }
         // Reinício diário (memória limpa em PCs fracos): confere a cada 20 s.
         setInterval(() => {
             const c = motor.config();

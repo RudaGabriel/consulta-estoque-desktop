@@ -24,6 +24,7 @@ Versões em uso hoje:
 | [`src/config.js`](#srcconfigjs) | 1.7.0 |
 | [`src/vigia.js`](#srcvigiajs) | 1.1.0 |
 | [`src/registro.js`](#srcregistrojs) | 1.1.0 |
+| [`src/limpeza.js`](#srclimpezajs) | 1.0.0 |
 | [`src/leituras.js`](#srcleiturasjs) | 1.0.0 |
 | [`src/diagnostico.js`](#srcdiagnosticojs) | 1.0.0 |
 | [`src/demo.js`](#srcdemojs) | 1.2.1 |
@@ -50,7 +51,8 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 - **Registros com no máximo 7 dias:** o `leituras.log` e o `consulta-estoque.log` (inclusive o arquivo rotacionado `.1`) apagam as linhas com mais de 7 dias ao abrir o aplicativo e a cada 6 horas, para nunca ocuparem o espaço do disco do usuário; o tamanho também continua limitado (2 MB por arquivo no log do aplicativo, 1000 linhas no registro de leituras). Sete dias cobrem uma semana inteira de uso e um feriado prolongado em que o quiosque fica sem ninguém, e o problema costuma ser notado dentro desse prazo.
 - **Copiar o diagnóstico** (livre): copia um texto único com a versão, o modo, o banco, as colunas lidas, as leituras recentes e as linhas úteis do log. **Enviar ao GitHub** (senha do administrador, quando houver, e confirmação): copia o mesmo texto e abre, no navegador, a página de novo comentário do projeto; basta colar (Ctrl+V), conferir e enviar. Nada é enviado automaticamente.
 - **Privacidade do diagnóstico:** nenhuma senha (a do Firebird e a do administrador nunca entram) e nada que identifique a pessoa (a pasta de dados e o nome do usuário do Windows em caminhos são ocultados). O endereço do servidor e o caminho do banco aparecem, e a tela avisa antes de enviar.
-- 151 testes (25 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de comentário e integração com o motor); tela validada no Electron 44 e 22.
+- **Instaladores antigos:** os instaladores baixados para atualizar o aplicativo (`%TEMP%\ConsultaEstoque-atualizacao`) e para instalar ou trocar o Firebird (`%TEMP%\ConsultaEstoque-firebird`) não eram apagados e ocupavam dezenas de megabytes a cada uso. Agora, os de mais de 7 dias são apagados 5 minutos depois de abrir o aplicativo e a cada 24 horas (só arquivos de instalador e downloads incompletos, nunca outros arquivos nem subpastas; uma nova atualização baixa o arquivo novamente quando necessário).
+- 155 testes (29 novos: linhas, anel e gravação em disco, texto do diagnóstico sem segredos, endereço da página de comentário e integração com o motor); tela validada no Electron 44 e 22.
 
 ### 1.9.1 — 2026-12-16
 
@@ -221,6 +223,8 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 Processo principal (janela, instância única, pasta de dados, IPC).
 
 ### 1.7.0 — 2026-12-17
+
+Limpeza de instaladores: 5 minutos depois de abrir e a cada 24 horas (fora do modo demonstração), apaga de `%TEMP%\ConsultaEstoque-atualizacao` e `%TEMP%\ConsultaEstoque-firebird` os instaladores com mais de 7 dias (`src/limpeza.js`) e registra no log a quantidade e os megabytes liberados.
 
 Log de leitura e diagnóstico: cria `leituras` (`src/leituras.js`, `leituras.log` na pasta de dados; gravação encerrada em `before-quit`) e a passa ao motor. `app:leituras` e `app:copiar-diagnostico` (livres: texto sem senhas e sem a pasta de dados, copiado com `clipboard`); `app:enviar-diagnostico` com `exigirAdmin` (copia o texto e abre a página de novo comentário do projeto com `shell.openExternal`; o quiosque deixa de ficar sempre na frente enquanto o navegador está aberto e volta quando a janela é ativada ou em 15 minutos; modo demonstração: só copia, sem abrir o navegador).
 
@@ -671,6 +675,16 @@ Log.
 ### 1.0.0 — 2026-11-09
 
 **Primeira versão.** `consulta-estoque.log` com rotação em 2 MB e as últimas 400 linhas em memória para a tela de Diagnóstico.
+
+---
+
+## `src/limpeza.js`
+
+Limpeza dos instaladores baixados.
+
+### 1.0.0 — 2026-12-17
+
+**Primeira versão.** `limparPastaAntiga(pasta)`: apaga os arquivos comuns com extensão `.exe`, `.msi`, `.zip`, `.baixando` ou `.tmp` com mais de 7 dias (pela data de modificação), só em pasta cujo nome começa por `ConsultaEstoque-`; nunca remove pastas nem atalhos, não entra em subpastas, ignora o que estiver em uso e remove a própria pasta se ficar vazia. Nunca lança erro.
 
 ---
 
