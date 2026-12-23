@@ -556,3 +556,23 @@ test("motor: agenda persistente — falha tenta novamente até concluir (30 s a 
     assert.ok(m.motor.status().proximaEm - Date.now() > 4 * 3600000, "concluída: volta ao horário diário");
     m.motor.encerrar();
 });
+
+test("motor: banco informado pelo usuário durante a busca automática não é sobrescrito pelo resultado dela", async () => {
+    let cancelada = false;
+    let motor = null;
+    const m = montar({ "10.0.0.5|C:\\SC\\SMALL.FDB": bancoExemplo() }, null, {
+        localizar: async dep => {
+            motor.salvarConfig({ metaBusca: "manual", fbHost: "10.0.0.5", fdbPath: "C:\\SC\\SMALL.FDB" });
+            cancelada = dep.cancelado();
+            return { achado: { host: "192.168.0.9", caminho: "D:\\SMALL.FDB" }, falhas: [] };
+        }
+    });
+    motor = m.motor;
+    await motor.iniciar();
+    await esperar(() => motor.status().itens === 15);
+    const c = Config.carregar(m.arquivoConfig).cfg;
+    assert.ok(cancelada, "a busca é avisada para parar");
+    assert.strictEqual(c.fbHost, "10.0.0.5");
+    assert.strictEqual(c.fdbPath, "C:\\SC\\SMALL.FDB");
+    motor.encerrar();
+});

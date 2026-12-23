@@ -1,7 +1,7 @@
 "use strict";
 /**
  * estoque-dados.js
- * @version 1.3.0
+ * @version 1.3.1
  * @author Ruda Gabriel
  * @description Lê a tabela de produtos (ESTOQUE) e monta o
  *              "retrato" do estoque em memória, pronto para a busca.
@@ -18,15 +18,14 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.3.0 — lerFrescor(): data mais recente da atividade (venda, na falta dela alteração ou cadastro)
- *           da tabela de produtos, com as colunas de data descobertas pelo tipo e pelo nome (sem lista
- *           fixa), para a busca do banco escolher, entre vários bancos, o que está em uso.
+ *   1.3.1 — lerFrescorDetalhe() informa `falhou` quando a data não pôde ser lida (diferente de o
+ *           banco não ter data). O prazo da consulta da data passou de 12 para 30 segundos.
  */
 
 const Busca = require("./estoque-busca.js");
 const { consultar, decodificarTexto } = require("./firebird.js");
 
-const VERSAO = "1.3.0";
+const VERSAO = "1.3.1";
 const FORMATO_DISCO = 1;
 const TABELAS = ["ESTOQUE", "PRODUTOS", "PRODUTO", "CADPRO", "MERCADORIAS"];
 
@@ -196,19 +195,21 @@ function colunasDeFrescor(cat) {
  */
 async function lerFrescorDetalhe(db) {
     const nada = { ms: 0, coluna: "" };
+    const falha = { ms: 0, coluna: "", falhou: true };   // não foi possível ler (diferente de "não há data")
     let cat = null;
-    try { cat = await lerCatalogo(db); } catch (_) { return nada; }
+    try { cat = await lerCatalogo(db); } catch (_) { return falha; }
     if (!cat || !cat.tabela) return nada;
+    let houveFalha = false;
     for (const nome of colunasDeFrescor(cat)) {
         try {
             const sql = "SELECT MAX(" + aspas(nome) + ") AS M FROM " + aspas(cat.tabela) + " WHERE " + aspas(nome) + " <= CURRENT_TIMESTAMP + 2";
-            const r = await consultar(db, sql, [], 12000);
+            const r = await consultar(db, sql, [], 30000);
             const v = campoLinha((r || [])[0], "M");
             const t = v instanceof Date ? v.getTime() : (v ? Date.parse(String(v)) : NaN);
             if (isFinite(t) && t > Date.UTC(1990, 0, 1)) return { ms: t, coluna: nome };
-        } catch (_) { /* esta coluna falhou: tenta a seguinte */ }
+        } catch (_) { houveFalha = true; /* esta coluna falhou: tenta a seguinte */ }
     }
-    return nada;
+    return houveFalha ? falha : nada;
 }
 async function lerFrescor(db) { return (await lerFrescorDetalhe(db)).ms; }
 

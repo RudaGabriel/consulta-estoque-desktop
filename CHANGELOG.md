@@ -7,15 +7,15 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| Aplicativo (`package.json`) | [1.10.1](#aplicativo) |
+| Aplicativo (`package.json`) | [1.10.2](#aplicativo) |
 | [`main.js`](#mainjs) | 1.7.0 |
 | [`preload.js`](#preloadjs) | 1.8.0 |
 | [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.10.0 (`app.js`); 1.8.0 (`index.html`); 1.7.0 (`estilo.css`) |
-| [`src/motor.js`](#srcmotorjs) | 1.10.1 |
+| [`src/motor.js`](#srcmotorjs) | 1.10.2 |
 | [`src/firebird.js`](#srcfirebirdjs) | 1.1.1 |
-| [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.3.0 |
+| [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.3.1 |
 | [`src/estoque-busca.js`](#srcestoque-buscajs) | 1.3.0 |
-| [`src/localizar-banco.js`](#srclocalizar-bancojs) | 1.6.0 |
+| [`src/localizar-banco.js`](#srclocalizar-bancojs) | 1.7.0 |
 | [`src/caminhos.js`](#srccaminhosjs) | 1.0.0 |
 | [`src/autoexcluir.js`](#srcautoexcluirjs) | 1.0.0 |
 | [`src/atualizacoes.js`](#srcatualizacoesjs) | 1.1.0 |
@@ -32,7 +32,7 @@ Versões em uso hoje:
 | [`build/instalador.nsh`](#buildinstaladornsh) | 1.0.0 |
 | [`gerar-instalador.bat`](#gerar-instaladorbat) | 1.0.0 |
 | [`ferramentas/gerar-capturas.js`, `ferramentas/gerar-marca.js`](#ferramentas) | 1.0.0 |
-| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.2.1 (`.js`); 1.2.0 (`.bat`) |
+| [`ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`](#descobrir-preco) | 1.2.2 (`.js`); 1.2.0 (`.bat`) |
 | [`.github/workflows/build.yml`](#githubworkflowsbuildyml) | 1.4.2 |
 
 ---
@@ -42,6 +42,20 @@ Versões em uso hoje:
 ## Aplicativo
 
 Versão do Consulta Estoque (a que aparece no instalador e em *Configurações → Diagnóstico*).
+
+### 1.10.2 — 2026-12-23
+
+**A busca automática passou a examinar todos os bancos antes de escolher.**
+
+- **Causa:** o prazo de 60 segundos da comparação terminava antes do último arquivo, porque cada arquivo gera vários caminhos possíveis no servidor e os inexistentes também consomem tempo. O banco em uso, que era o sexto, não chegava a ser examinado, e a busca adotava uma cópia parada.
+- **Ordem de teste:** o caminho mais provável de todos os arquivos é testado antes das alternativas de cada um.
+- **Prazo da consulta da data:** passou de 12 para 30 segundos; se a data de algum banco não puder ser lida, o registro avisa.
+- **Prazo da comparação:** passou para **5 minutos** depois do primeiro banco que abre, com até **12** bancos (o mesmo máximo de arquivos encontrados nas pastas). Quando o primeiro banco já tem atividade recente (até 2 dias), a busca termina imediatamente.
+- **Data ilegível não é o mesmo que banco sem data:** se a data do primeiro banco não puder ser lida, os demais são examinados, e ele só cede a um banco com atividade recente, nunca a uma cópia antiga.
+- **A escolha do usuário prevalece:** se o banco for informado enquanto a busca corre, ela é cancelada e o resultado é descartado.
+- O registro da busca avisa quando algum caminho fica sem exame.
+- **Quem usa a Seleção manual** com o banco correto não precisa alterar nada.
+- 188 testes (7 novos, entre eles o cenário do servidor lento).
 
 ### 1.10.1 — 2026-12-17
 
@@ -403,6 +417,11 @@ Atualizar/F5 no modo Instantâneo pergunta "Ler o estoque do servidor agora?" (b
 
 Modos, atualização, cache em disco e auto-correção do banco.
 
+### 1.10.2 — 2026-12-23
+
+- O resultado da busca automática é descartado, e a busca é cancelada, quando o usuário informa o banco enquanto ela corre.
+- A validação do banco informa quando a data da atividade não pôde ser lida.
+
 ### 1.10.1 — 2026-12-17
 
 A validação do banco (`validar`) devolve também `frescor`, a data da atividade mais recente em milissegundos, e `frescorColuna`, a coluna que a deu (`Dados.lerFrescorDetalhe`), para a busca preferir o banco em uso a uma cópia parada. Banco sem coluna de data devolve 0.
@@ -487,6 +506,11 @@ Comentários sem o nome de nenhum sistema (projeto autônomo e neutro).
 
 Leitura da tabela de produtos.
 
+### 1.3.1 — 2026-12-23
+
+- `lerFrescorDetalhe()` informa `falhou` quando a data não pôde ser lida, para a busca não tratar essa falha como banco sem data.
+- O prazo da consulta da data passou de 12 para 30 segundos.
+
 ### 1.3.0 — 2026-12-17
 
 `colunasDeFrescor(catálogo)`: escolhe, sem lista fixa, as colunas DATE/TIMESTAMP que medem a atividade (venda, saída ou movimento; alteração ou atualização; compra, entrada ou cadastro; vencimento e semelhantes excluídos). `lerFrescorDetalhe(db)` e `lerFrescor(db)`: um `SELECT MAX(...) ... WHERE coluna <= CURRENT_TIMESTAMP + 2` somente leitura (prazo de 12 s por consulta) na primeira coluna que traga data, ignorando datas mais de 2 dias no futuro; cada consulta falha isoladamente. Nunca lança erro: sem coluna, sem datas ou com falha de leitura, devolve 0. `CURRENT_TIMESTAMP` funciona também em bancos de dialeto 1.
@@ -538,6 +562,13 @@ Filtro de peso: `separarPeso` (">9kg", "> 9 kg", "<=500g", ">1,5KG"; separado an
 ## `src/localizar-banco.js`
 
 Descoberta automática do banco.
+
+### 1.7.0 — 2026-12-23
+
+- A comparação entre os bancos tem prazo próprio (5 minutos depois do primeiro que abre) e examina até 12 bancos; para imediatamente quando o primeiro já está em uso.
+- Um primeiro banco com data ilegível só cede a um banco com atividade recente.
+- A comparação pode ser cancelada e registra os caminhos não examinados.
+- Testa o caminho mais provável de cada arquivo antes das alternativas e avisa quando a data de um banco não pôde ser lida.
 
 ### 1.6.0 — 2026-12-17
 
@@ -818,6 +849,10 @@ Ferramentas de quem mantém o código (não entram no instalador): refazem as im
 ## `ferramentas/descobrir-preco.js`, `ferramentas/descobrir-preco.bat`
 
 Diagnóstico de preço desatualizado, somente leitura: usa a conexão blindada do aplicativo (`src/firebird.js`) e não grava nada no banco nem exibe a senha do Firebird.
+
+### 1.2.2 — 2026-12-23
+
+- Acompanha a nova comparação entre os bancos: distingue data ilegível de banco sem data.
 
 ### 1.2.1 — 2026-12-17
 
