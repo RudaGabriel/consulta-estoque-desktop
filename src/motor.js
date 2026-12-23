@@ -1,7 +1,7 @@
 "use strict";
 /**
  * motor.js
- * @version 1.10.1
+ * @version 1.10.2
  * @author Ruda Gabriel
  * @description O coração do aplicativo: mantém o estoque em memória e atualizado
  *              conforme o modo escolhido, encontra o banco automaticamente e responde às
@@ -28,8 +28,8 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.10.1 — A validação do banco devolve a data da atividade mais recente (frescor) e a coluna que a deu,
- *           para a busca escolher o banco em uso quando há vários bancos que abrem.
+ *   1.10.2 — O resultado da busca automática é descartado (e a busca é cancelada) quando o usuário
+ *            informa o banco enquanto ela corre.
  */
 
 const fs = require("fs");
@@ -43,7 +43,7 @@ const Localizar = require("./localizar-banco.js");
 const Copia = require("./copia-gbak.js");
 const InstalarFb = require("./instalar-firebird.js");
 
-const VERSAO = "1.10.1";
+const VERSAO = "1.10.2";
 const ARQ_CACHE = "estoque-cache.json.gz";
 const CHAVES_CONEXAO = ["modo", "metodoCopia", "fbHost", "fbPorta", "fdbPath", "fbUser", "fbPass", "gbakPath", "pastaCopias", "copiaTimeoutMin"];
 
@@ -315,7 +315,7 @@ function criarMotor(dep) {
             if (!ok) return { ok: false, motivo: "o banco abriu, mas não tem a tabela de produtos" };
             // Data da atividade mais recente: a busca usa para preferir o banco em uso a uma cópia parada (0 = sem como saber).
             const fr = await Dados.lerFrescorDetalhe(db);
-            return { ok: true, frescor: fr.ms, frescorColuna: fr.coluna };
+            return { ok: true, frescor: fr.ms, frescorColuna: fr.coluna, frescorFalhou: !!fr.falhou };
         } catch (e) {
             const t = FB.tipoErro(e);
             return { ok: false, auth: t === "auth", inacessivel: t === "inacessivel", motivo: FB.mensagemDe(e).slice(0, 200) };
@@ -377,8 +377,12 @@ function criarMotor(dep) {
         if (!host) return false;
         reg.busca("Procurando o caminho do SMALL.FDB no servidor " + host + (motivo ? " (" + motivo + ")" : "") + "...");
         definir(estado === "pronto" ? "pronto" : "carregando", "Procurando o SMALL.FDB no servidor " + host + "...");
+        const inicio = cfg;
+        const mudou = () => cfg.fbHost !== inicio.fbHost || (cfg.fdbPath !== inicio.fdbPath && !!cfg.fdbPath);
         try {
-            const r = await Localizar.caminhoNoServidor({ host, cfg, validar, portaAberta, log: m => reg.busca(m) });
+            const r = await Localizar.caminhoNoServidor({ host, cfg, validar, portaAberta, log: m => reg.busca(m), cancelado: () => encerrado || mudou() });
+            if (encerrado) return false;
+            if (mudou()) { reg.busca("O banco foi informado durante a busca: o resultado automático foi descartado."); return false; }
             if (!r.achado) { reg.aviso(r.mensagem); ultimoErro = r.mensagem; registrarLeitura({ tipo: "erro", mensagem: r.mensagem }); return false; }
             if (cfg.fdbPath === r.achado.caminho && cfg.fbHost === host) return true;
             reg.busca("SMALL.FDB encontrado em " + host + ":" + r.achado.caminho + " — configuração atualizada automaticamente.");
@@ -398,12 +402,17 @@ function criarMotor(dep) {
         ultimaBuscaAutomatica = Date.now();
         definir(estado === "pronto" ? "pronto" : "carregando", "Procurando o banco de dados" + (motivo ? " (" + motivo + ")" : "") + "...");
         reg.busca("Busca automática do banco iniciada" + (motivo ? " — motivo: " + motivo : "") + ".");
+        // Banco escolhido pelo usuário enquanto a busca corre: ela para e o resultado é descartado.
+        const inicio = cfg;
+        const mudou = () => (cfg.metaBusca === "manual" && inicio.metaBusca !== "manual") ||
+            ((cfg.fbHost !== inicio.fbHost || cfg.fdbPath !== inicio.fdbPath) && !!cfg.fdbPath);
         try {
             const r = await localizarBanco({
                 cfg, validar, portaAberta, log: m => { reg.busca(m); },
-                cancelado: () => encerrado
+                cancelado: () => encerrado || mudou()
             });
             if (encerrado) return false;
+            if (mudou()) { reg.busca("O banco foi escolhido pelo usuário durante a busca: o resultado automático foi descartado."); return false; }
             if (!r.achado) {
                 reg.aviso(r.mensagem);
                 ultimoErro = r.mensagem;

@@ -1,7 +1,7 @@
 "use strict";
 /**
  * localizar-banco.js
- * @version 1.6.0
+ * @version 1.7.0
  * @author Ruda Gabriel
  * @description Descobre automaticamente ONDE está o banco de dados (servidor +
  *              caminho do SMALL.FDB), sem o usuário digitar nada.
@@ -41,13 +41,10 @@
  *
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.6.0 — Vários bancos no mesmo servidor (o em uso e cópias paradas): a busca compara a data da
- *           atividade mais recente de cada banco que abre (venda, na falta dela alteração; colunas
- *           descobertas pelo tipo e pelo nome) e escolhe o mais recente (melhorQueAbre), em vez do
- *           primeiro que abrir; só troca por um banco mais de 2 dias mais novo, e sem data de
- *           atividade continua valendo o primeiro. O limite de arquivos encontrados nas pastas
- *           compartilhadas passou de 5 para 12 (cópias antigas ocupavam as vagas e o banco em uso
- *           nem era alcançado).
+ *   1.7.0 — A comparação entre os bancos deixou de parar no meio: tem prazo próprio (5 minutos depois
+ *           do primeiro que abre) e até 12 bancos; para na hora quando o primeiro já está em uso; um
+ *           primeiro banco com data ilegível só cede a outro em uso; a busca pode ser cancelada e
+ *           registra o que ficou sem exame.
  */
 
 const fs = require("fs");
@@ -55,7 +52,7 @@ const path = require("path");
 const os = require("os");
 const { execFile } = require("child_process");
 
-const VERSAO = "1.6.0";
+const VERSAO = "1.7.0";
 
 // Pastas que nunca têm o banco de dados em uso (ou são cópias feitas por programas de consulta).
 const PASTAS_IGNORADAS = new Set([
@@ -485,7 +482,9 @@ async function buscarFdbLocais(raizes, opcoes) {
     return achados.map(a => ({ caminho: a.caminho, mtime: a.mtime }));
 }
 
-const TOLERANCIA_FRESCOR_MS = 2 * 86400000;   // bancos com vendas de até 2 dias de diferença contam como iguais
+const TOLERANCIA_FRESCOR_MS = 2 * 86400000;
+// Depois do primeiro banco que abre: tempo para examinar os demais (há servidor que leva 15 s para abrir cada um).
+const PRAZO_COMPARACAO_MS = 5 * 60000;   // bancos com vendas de até 2 dias de diferença contam como iguais
 
 const dataCurta = ms => { const d = new Date(ms); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
 
@@ -501,45 +500,62 @@ const dataCurta = ms => { const d = new Date(ms); return String(d.getDate()).pad
  */
 async function melhorQueAbre(combos, validar, opcoes) {
     const o = opcoes || {};
-    const limite = Date.now() + (o.prazoMs || 90000);
-    const maxCandidatos = o.maxCandidatos > 0 ? o.maxCandidatos : 10;
-    const extraMs = o.extraMs > 0 ? o.extraMs : 60000;
+    const agora = typeof o.agora === "function" ? o.agora : Date.now;
+    const limite = agora() + (o.prazoMs || 90000);
+    const maxCandidatos = o.maxCandidatos > 0 ? o.maxCandidatos : 12;
+    const extraMs = o.extraMs > 0 ? o.extraMs : PRAZO_COMPARACAO_MS;
+    const cancelado = typeof o.cancelado === "function" ? o.cancelado : () => false;
     const log = typeof o.log === "function" ? o.log : null;
+    const lista = combos || [];
     const falhas = [];
     const inacessiveis = new Set();
     const abertos = [];
     let limiteExtra = 0;
-    for (const c of (combos || [])) {
-        const agora = Date.now();
-        if (agora > limite) break;
-        if (abertos.length && agora > limiteExtra) break;
+    let naoExaminados = 0;
+    for (let i = 0; i < lista.length; i++) {
+        if (cancelado()) return { combo: null, falhas, candidatos: abertos };
+        const c = lista[i];
         if (inacessiveis.has(c.host)) continue;
+        // Enquanto nenhum abre, vale o prazo de quem chamou; depois, o prazo (maior) da comparação.
+        if (agora() > (abertos.length ? limiteExtra : limite) || abertos.length >= maxCandidatos) {
+            naoExaminados = lista.slice(i).filter(x => !inacessiveis.has(x.host)).length;
+            break;
+        }
         let r = null;
         try { r = await validar(c.host, c.caminho); }
         catch (e) { r = { ok: false, motivo: String((e && e.message) || e) }; }
         if (r && r.ok) {
             const frescor = Number(r.frescor) > 0 ? Number(r.frescor) : 0;
-            abertos.push({ combo: c, frescor });
+            const ilegivel = !frescor && !!r.frescorFalhou;
+            abertos.push({ combo: c, frescor, ilegivel });
             if (log) log(frescor
                 ? "Banco " + c.host + ":" + c.caminho + " — atividade mais recente registrada em " + dataCurta(frescor) + (r.frescorColuna ? " (coluna " + r.frescorColuna + ")" : "") + "."
-                : "Banco " + c.host + ":" + c.caminho + " — sem data de atividade para comparar" + (abertos.length === 1 ? "; vale o primeiro que abre." : "."));
+                : ilegivel ? "Banco " + c.host + ":" + c.caminho + " — não foi possível ler a data da atividade mais recente."
+                    : "Banco " + c.host + ":" + c.caminho + " — sem data de atividade para comparar" + (abertos.length === 1 ? "; vale o primeiro que abre." : "."));
             if (abertos.length === 1) {
-                if (!frescor) break;               // sem como comparar: o primeiro que abre vale
-                limiteExtra = Date.now() + extraMs;
+                if (!frescor && !ilegivel) break;   // o banco não tem data: o primeiro que abre vale
+                // Em uso nos últimos dias: nenhum outro pode ser mais de 2 dias mais recente.
+                if (frescor && frescor >= agora() - TOLERANCIA_FRESCOR_MS) break;
+                limiteExtra = agora() + extraMs;
+                if (log && i < lista.length - 1) log("Comparando com os demais bancos encontrados para escolher o de dados mais recentes (pode levar alguns minutos)...");
             }
-            if (abertos.length >= maxCandidatos) break;
             continue;
         }
         if (r && r.inacessivel) inacessiveis.add(c.host);
         falhas.push({ host: c.host, caminho: c.caminho, motivo: (r && r.motivo) || "", auth: !!(r && r.auth), inacessivel: !!(r && r.inacessivel) });
     }
-    if (!abertos.length) return { combo: null, falhas, candidatos: [] };
+    if (cancelado() || !abertos.length) return { combo: null, falhas, candidatos: abertos };
     // O primeiro vale, a menos que algum outro seja mais de 2 dias mais novo: então vale o MAIS NOVO de todos.
+    // Primeiro com data ilegível: só cede a um banco comprovadamente em uso, nunca a uma cópia antiga.
     let melhor = abertos[0];
     for (const a of abertos) if (a.frescor > melhor.frescor) melhor = a;
-    if (melhor.frescor - abertos[0].frescor <= TOLERANCIA_FRESCOR_MS) melhor = abertos[0];
-    if (abertos.length > 1 && log) log(melhor === abertos[0]
-        ? "Entre " + abertos.length + " bancos que abrem, vale o primeiro (nenhum outro tem dados mais de 2 dias mais recentes)."
+    const troca = abertos[0].ilegivel
+        ? melhor.frescor >= agora() - TOLERANCIA_FRESCOR_MS
+        : melhor.frescor - abertos[0].frescor > TOLERANCIA_FRESCOR_MS;
+    if (!troca) melhor = abertos[0];
+    if (log && naoExaminados) log("Atenção: " + naoExaminados + " caminho(s) não examinado(s) (limite da busca atingido) — se o banco escolhido não for o que está em uso, use a Seleção manual.");
+    if (log && abertos.length > 1) log(melhor === abertos[0]
+        ? "Entre " + abertos.length + " bancos que abrem, vale o primeiro (nenhum outro examinado tem dados mais de 2 dias mais recentes)."
         : "Entre " + abertos.length + " bancos que abrem, vale " + melhor.combo.host + ":" + melhor.combo.caminho + " (dados mais recentes: atividade em " + dataCurta(melhor.frescor) + ").");
     return { combo: melhor.combo, falhas, candidatos: abertos };
 }
@@ -698,7 +714,7 @@ async function caminhoNoServidor(dep) {
     (Array.isArray(doCompart) ? doCompart : []).forEach(u => caminhosDoCompartilhamento(u, false, d.estrutura).forEach(c => extras.push(c)));
     (Array.isArray(d.extras) ? d.extras : []).forEach(c => extras.push(c));
     const combos = caminhosConhecidos(cfg.fdbPath, extras).map(c => ({ host, caminho: c }));
-    const r = await melhorQueAbre(combos, d.validar, { prazoMs: 60000, log: d.log });
+    const r = await melhorQueAbre(combos, d.validar, { prazoMs: 60000, log: d.log, cancelado: d.cancelado });
     if (r.combo) return { achado: r.combo, falhas: r.falhas, mensagem: "SMALL.FDB encontrado em " + host + ":" + r.combo.caminho + "." };
     const auth = r.falhas.find(f => f.auth);
     return {
@@ -824,7 +840,7 @@ async function localizar(dep) {
     };
     const tentar = async (combos, prazoMs) => {
         if (achado || !combos.length || cancelado()) return;
-        const r = await melhorQueAbre(combos, validarComPorta, { prazoMs, log });
+        const r = await melhorQueAbre(combos, validarComPorta, { prazoMs, log, cancelado });
         falhas = falhas.concat(r.falhas);
         if (r.combo) achado = r.combo;
     };

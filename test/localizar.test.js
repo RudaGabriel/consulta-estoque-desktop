@@ -440,11 +440,11 @@ test("melhorQueAbre: nenhum abre → sem combo; lista vazia ou nula não quebra;
     const r = await L.melhorQueAbre(muitos, async h => { chamadas.push(h); return { ok: true, frescor: hoje - chamadas.length * 5 * DIA }; }, { maxCandidatos: 4 });
     assert.strictEqual(chamadas.length, 4);
     assert.strictEqual(r.combo.host, "h0");
-    // Padrão: até 10 bancos que abrem.
-    const dez = [];
-    const r10 = await L.melhorQueAbre(muitos, async h => { dez.push(h); return { ok: true, frescor: hoje - dez.length * DIA }; });
-    assert.strictEqual(dez.length, 10);
-    assert.strictEqual(r10.combo.host, "h0");
+    // Padrão: até 12 bancos que abrem (o mesmo máximo de arquivos encontrados nas pastas).
+    const doze = [];
+    const r12 = await L.melhorQueAbre(muitos, async h => { doze.push(h); return { ok: true, frescor: hoje - (doze.length + 1) * DIA }; });
+    assert.strictEqual(doze.length, 12);
+    assert.strictEqual(r12.combo.host, "h0");
     // Tempo extra: passado o prazo, o terceiro nem é testado (esperas longas e prazo curto, com folga).
     const lentas = [];
     const r2 = await L.melhorQueAbre([{ host: "a", caminho: "1" }, { host: "b", caminho: "2" }, { host: "c", caminho: "3" }],
@@ -509,4 +509,67 @@ test("buscarFdbNaRede: o limite padrão de arquivos é 12 (cópias antigas não 
     assert.strictEqual(r.length, 12);
     const r2 = await L.buscarFdbNaRede(["\\\\srv\\Raiz"], { lerPasta, hostAcessivel: async () => true, maxPastas: 400, maxArquivos: 3 });
     assert.strictEqual(r2.length, 3, "o limite continua configurável");
+});
+
+// Relógio falso: cada validação "demora" o tempo informado, sem esperar de verdade.
+function relogio(t) {
+    let agora = hoje + DIA;
+    t.mock.method(Date, "now", () => agora);
+    return ms => { agora += ms; };
+}
+
+test("localizar: servidor lento (16 s por banco) → examina todos e adota o banco em uso, mesmo sendo o sexto", async t => {
+    const passar = relogio(t);
+    const pastas = ["A", "B", "C", "D", "E", "F"];
+    const frescores = {};
+    pastas.forEach((p, i) => { frescores["C:\\" + p + "\\SMALL.FDB"] = i === 5 ? hoje + DIA : hoje - (30 + i) * DIA; });
+    const logs = [];
+    const r = await L.localizar(Object.assign({}, semDisco, {
+        cfg: { varrerRede: false }, interfaces: IFACES, log: m => logs.push(m),
+        buscarRede: async () => pastas.map(p => "\\\\srv\\" + p + "\\SMALL.FDB"),
+        portaAberta: async h => h === "srv",
+        validar: async (h, c) => {
+            if (!frescores[c]) return { ok: false, motivo: "não existe" };
+            passar(16000);
+            return { ok: true, frescor: frescores[c] };
+        }
+    }));
+    assert.ok(r.achado, r.mensagem);
+    assert.strictEqual(r.achado.caminho, "C:\\F\\SMALL.FDB", logs.join("\n"));
+});
+
+test("melhorQueAbre: o primeiro com atividade recente encerra a busca na hora", async t => {
+    relogio(t);
+    const chamadas = [];
+    const r = await L.melhorQueAbre([{ host: "a", caminho: "1" }, { host: "b", caminho: "2" }],
+        async h => { chamadas.push(h); return { ok: true, frescor: hoje }; });
+    assert.strictEqual(r.combo.host, "a");
+    assert.deepStrictEqual(chamadas, ["a"]);
+});
+
+test("melhorQueAbre: primeiro com data ilegível só cede a um banco em uso, nunca a uma cópia antiga", async t => {
+    relogio(t);
+    const com = async segundo => (await L.melhorQueAbre([{ host: "a", caminho: "1" }, { host: "b", caminho: "2" }],
+        async h => h === "a" ? { ok: true, frescor: 0, frescorFalhou: true } : { ok: true, frescor: segundo })).combo.host;
+    assert.strictEqual(await com(hoje - 90 * DIA), "a");
+    assert.strictEqual(await com(hoje), "b");
+});
+
+test("melhorQueAbre: cancelamento no meio não adota nada e não examina os demais", async t => {
+    relogio(t);
+    const chamadas = [];
+    const r = await L.melhorQueAbre([{ host: "a", caminho: "1" }, { host: "b", caminho: "2" }, { host: "c", caminho: "3" }],
+        async h => { chamadas.push(h); return { ok: true, frescor: hoje - 30 * DIA }; },
+        { cancelado: () => chamadas.length >= 2 });
+    assert.strictEqual(r.combo, null);
+    assert.deepStrictEqual(chamadas, ["a", "b"]);
+});
+
+test("melhorQueAbre: prazo da comparação esgotado → registra quantos caminhos ficaram sem exame", async t => {
+    const passar = relogio(t);
+    const logs = [];
+    const r = await L.melhorQueAbre([{ host: "a", caminho: "1" }, { host: "b", caminho: "2" }, { host: "c", caminho: "3" }],
+        async () => { passar(6 * 60000); return { ok: true, frescor: hoje - 30 * DIA }; }, { log: m => logs.push(m) });
+    assert.strictEqual(r.combo.host, "a");
+    assert.ok(logs.some(m => /1 caminho\(s\) não examinado/.test(m)), logs.join("\n"));
 });

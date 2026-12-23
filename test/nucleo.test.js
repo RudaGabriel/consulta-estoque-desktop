@@ -455,7 +455,8 @@ test("lerFrescor: sem coluna de data, sem datas, tabela desconhecida, banco que 
     const quebrado = { query(sql, params, cb) { cb(new Error("conexão caiu")); } };
     assert.strictEqual(await Dados.lerFrescor(quebrado), 0, "banco que falha");
     assert.strictEqual(await Dados.lerFrescor(null), 0, "conexão nula");
-    assert.deepStrictEqual(await Dados.lerFrescorDetalhe(null), { ms: 0, coluna: "" });
+    assert.deepStrictEqual(await Dados.lerFrescorDetalhe(null), { ms: 0, coluna: "", falhou: true }, "não foi possível ler");
+    assert.deepStrictEqual(await Dados.lerFrescorDetalhe((await abrirBancoFrescor(bancoExemplo())).db), { ms: 0, coluna: "" }, "não há data: não é falha");
 });
 
 test("lerFrescor: coluna de alteração numérica (marcador) é ignorada", async () => {

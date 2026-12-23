@@ -1,5 +1,5 @@
 // Consulta Estoque — ferramentas/descobrir-preco.js
-// @version 1.2.1
+// @version 1.2.2
 // @author Ruda Gabriel
 // Histórico completo das versões: CHANGELOG.md no repositório.
 //
@@ -39,7 +39,7 @@ const Busca = require('../src/estoque-busca.js');
 const Config = require('../src/config.js');
 const Localizar = require('../src/localizar-banco.js');
 
-const VERSAO = '1.2.1';
+const VERSAO = '1.2.2';
 const MAX_PRODUTOS = 3;             // produtos detalhados no relatório
 const MAX_ANALISADOS = 10;          // produtos considerados na comparação das colunas
 const MAX_DUPLICADOS = 10;          // cadastros parecidos listados por produto
@@ -590,7 +590,7 @@ async function procurarBanco(driver, base, d, escrever) {
             if (await Dados.temTabelaProduto(db)) {
                 // Data da atividade mais recente: com vários bancos que abrem, a busca escolhe o em uso, como o aplicativo.
                 const fr = await Dados.lerFrescorDetalhe(db);
-                res = { ok: true, frescor: fr.ms, frescorColuna: fr.coluna };
+                res = { ok: true, frescor: fr.ms, frescorColuna: fr.coluna, frescorFalhou: !!fr.falhou };
             } else res = { ok: false, motivo: 'o banco abriu, mas não tem a tabela de produtos' };
         } catch (e) {
             const t = FB.tipoErro(e);
