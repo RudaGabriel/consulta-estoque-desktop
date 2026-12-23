@@ -44,7 +44,7 @@
  *   1.7.0 — A comparação entre os bancos deixou de parar no meio: tem prazo próprio (5 minutos depois
  *           do primeiro que abre) e até 12 bancos; para na hora quando o primeiro já está em uso; um
  *           primeiro banco com data ilegível só cede a outro em uso; a busca pode ser cancelada e
- *           registra o que ficou sem exame.
+ *           registra o que ficou sem exame; testa primeiro o caminho mais provável de cada arquivo.
  */
 
 const fs = require("fs");
@@ -483,7 +483,7 @@ async function buscarFdbLocais(raizes, opcoes) {
 }
 
 const TOLERANCIA_FRESCOR_MS = 2 * 86400000;
-// Depois do primeiro banco que abre: tempo para examinar os demais (há servidor que leva 15 s para abrir cada um).
+// Depois do primeiro banco que abre: tempo para examinar os demais (há servidor lento).
 const PRAZO_COMPARACAO_MS = 5 * 60000;   // bancos com vendas de até 2 dias de diferença contam como iguais
 
 const dataCurta = ms => { const d = new Date(ms); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); };
@@ -553,9 +553,11 @@ async function melhorQueAbre(combos, validar, opcoes) {
         ? melhor.frescor >= agora() - TOLERANCIA_FRESCOR_MS
         : melhor.frescor - abertos[0].frescor > TOLERANCIA_FRESCOR_MS;
     if (!troca) melhor = abertos[0];
+    const emUso = melhor.frescor >= agora() - TOLERANCIA_FRESCOR_MS;
+    if (log && !emUso && abertos.some(a => a.ilegivel)) log("Atenção: não foi possível ler a data de um dos bancos — se o banco escolhido não for o que está em uso, use a Seleção manual.");
     if (log && naoExaminados) log("Atenção: " + naoExaminados + " caminho(s) não examinado(s) (limite da busca atingido) — se o banco escolhido não for o que está em uso, use a Seleção manual.");
     if (log && abertos.length > 1) log(melhor === abertos[0]
-        ? "Entre " + abertos.length + " bancos que abrem, vale o primeiro (nenhum outro examinado tem dados mais de 2 dias mais recentes)."
+        ? "Entre " + abertos.length + " bancos que abrem, vale o primeiro (nenhum outro com data lida tem dados mais de 2 dias mais recentes)."
         : "Entre " + abertos.length + " bancos que abrem, vale " + melhor.combo.host + ":" + melhor.combo.caminho + " (dados mais recentes: atividade em " + dataCurta(melhor.frescor) + ").");
     return { combo: melhor.combo, falhas, candidatos: abertos };
 }
@@ -972,12 +974,17 @@ async function localizar(dep) {
             naRede = await (d.buscarRede || buscarFdbNaRede)(pastasFdb, { log, hostAcessivel: smb, outros: outrosRede, prazoMs: 45000, maxPastas: 400 });
         } catch (_) {}
         const combos = [];
+        const porArquivo = [];
         for (const unc of (Array.isArray(naRede) ? naRede : [])) {
             const h = hostDeUnc(unc);
             if (!h || daMaquina(h)) continue;
             addHost(h);
-            for (const c of caminhosDoCompartilhamento(unc, false, estrutura)) adicionar(combos, h, c);
+            porArquivo.push({ h, caminhos: caminhosDoCompartilhamento(unc, false, estrutura) });
         }
+        // O caminho mais provável de TODOS os arquivos vem antes das alternativas de cada um: cada arquivo
+        // gera cerca de 24 caminhos possíveis, e os inexistentes consomem tempo em servidor lento.
+        for (let i = 0; porArquivo.some(a => i < a.caminhos.length); i++)
+            for (const a of porArquivo) if (i < a.caminhos.length) adicionar(combos, a.h, a.caminhos[i]);
         if (combos.length) {
             log("Testando, pelo Firebird do servidor, o SMALL.FDB encontrado na pasta compartilhada...");
             await tentar(combos, 90000);

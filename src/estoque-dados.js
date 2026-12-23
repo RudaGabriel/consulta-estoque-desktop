@@ -19,7 +19,7 @@
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
  *   1.3.1 — lerFrescorDetalhe() informa `falhou` quando a data não pôde ser lida (diferente de o
- *           banco não ter data).
+ *           banco não ter data). O prazo da consulta da data passou de 12 para 30 segundos.
  */
 
 const Busca = require("./estoque-busca.js");
@@ -203,7 +203,7 @@ async function lerFrescorDetalhe(db) {
     for (const nome of colunasDeFrescor(cat)) {
         try {
             const sql = "SELECT MAX(" + aspas(nome) + ") AS M FROM " + aspas(cat.tabela) + " WHERE " + aspas(nome) + " <= CURRENT_TIMESTAMP + 2";
-            const r = await consultar(db, sql, [], 12000);
+            const r = await consultar(db, sql, [], 30000);
             const v = campoLinha((r || [])[0], "M");
             const t = v instanceof Date ? v.getTime() : (v ? Date.parse(String(v)) : NaN);
             if (isFinite(t) && t > Date.UTC(1990, 0, 1)) return { ms: t, coluna: nome };

@@ -518,7 +518,7 @@ function relogio(t) {
     return ms => { agora += ms; };
 }
 
-test("localizar: servidor lento (16 s por banco) → examina todos e adota o banco em uso, mesmo sendo o sexto", async t => {
+test("localizar: servidor lento (caminhos inexistentes custam tempo) → examina todos e adota o banco em uso, mesmo sendo o sexto", async t => {
     const passar = relogio(t);
     const pastas = ["A", "B", "C", "D", "E", "F"];
     const frescores = {};
@@ -529,8 +529,8 @@ test("localizar: servidor lento (16 s por banco) → examina todos e adota o ban
         buscarRede: async () => pastas.map(p => "\\\\srv\\" + p + "\\SMALL.FDB"),
         portaAberta: async h => h === "srv",
         validar: async (h, c) => {
-            if (!frescores[c]) return { ok: false, motivo: "não existe" };
-            passar(16000);
+            if (!frescores[c]) { passar(700); return { ok: false, motivo: "não existe" }; }
+            passar(1000);
             return { ok: true, frescor: frescores[c] };
         }
     }));
@@ -572,4 +572,13 @@ test("melhorQueAbre: prazo da comparação esgotado → registra quantos caminho
         async () => { passar(6 * 60000); return { ok: true, frescor: hoje - 30 * DIA }; }, { log: m => logs.push(m) });
     assert.strictEqual(r.combo.host, "a");
     assert.ok(logs.some(m => /1 caminho\(s\) não examinado/.test(m)), logs.join("\n"));
+});
+
+test("melhorQueAbre: banco com data ilegível fora da primeira posição → vale o primeiro e o registro avisa", async t => {
+    relogio(t);
+    const logs = [];
+    const r = await L.melhorQueAbre([{ host: "a", caminho: "1" }, { host: "b", caminho: "2" }],
+        async h => h === "a" ? { ok: true, frescor: hoje - 60 * DIA } : { ok: true, frescor: 0, frescorFalhou: true }, { log: m => logs.push(m) });
+    assert.strictEqual(r.combo.host, "a");
+    assert.ok(logs.some(m => /não foi possível ler a data de um dos bancos.*Seleção manual/.test(m)), logs.join("\n"));
 });

@@ -47,13 +47,15 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 
 **A busca automática passou a examinar todos os bancos antes de escolher.**
 
-- **Causa:** em um servidor lento (cerca de 15 segundos para abrir cada banco), o prazo de 60 segundos da comparação terminava antes do último arquivo. O banco em uso, que era o sexto, não chegava a ser examinado, e a busca adotava uma cópia parada.
+- **Causa:** o prazo de 60 segundos da comparação terminava antes do último arquivo, porque cada arquivo gera vários caminhos possíveis no servidor e os inexistentes também consomem tempo. O banco em uso, que era o sexto, não chegava a ser examinado, e a busca adotava uma cópia parada.
+- **Ordem de teste:** o caminho mais provável de todos os arquivos é testado antes das alternativas de cada um.
+- **Prazo da consulta da data:** passou de 12 para 30 segundos; se a data de algum banco não puder ser lida, o registro avisa.
 - **Prazo da comparação:** passou para **5 minutos** depois do primeiro banco que abre, com até **12** bancos (o mesmo máximo de arquivos encontrados nas pastas). Quando o primeiro banco já tem atividade recente (até 2 dias), a busca termina imediatamente.
 - **Data ilegível não é o mesmo que banco sem data:** se a data do primeiro banco não puder ser lida, os demais são examinados, e ele só cede a um banco com atividade recente, nunca a uma cópia antiga.
 - **A escolha do usuário prevalece:** se o banco for informado enquanto a busca corre, ela é cancelada e o resultado é descartado.
 - O registro da busca avisa quando algum caminho fica sem exame.
 - **Quem usa a Seleção manual** com o banco correto não precisa alterar nada.
-- 187 testes (6 novos, entre eles o cenário do servidor lento).
+- 188 testes (7 novos, entre eles o cenário do servidor lento).
 
 ### 1.10.1 — 2026-12-17
 
@@ -507,6 +509,7 @@ Leitura da tabela de produtos.
 ### 1.3.1 — 2026-12-23
 
 - `lerFrescorDetalhe()` informa `falhou` quando a data não pôde ser lida, para a busca não tratar essa falha como banco sem data.
+- O prazo da consulta da data passou de 12 para 30 segundos.
 
 ### 1.3.0 — 2026-12-17
 
@@ -565,6 +568,7 @@ Descoberta automática do banco.
 - A comparação entre os bancos tem prazo próprio (5 minutos depois do primeiro que abre) e examina até 12 bancos; para imediatamente quando o primeiro já está em uso.
 - Um primeiro banco com data ilegível só cede a um banco com atividade recente.
 - A comparação pode ser cancelada e registra os caminhos não examinados.
+- Testa o caminho mais provável de cada arquivo antes das alternativas e avisa quando a data de um banco não pôde ser lida.
 
 ### 1.6.0 — 2026-12-17
 
