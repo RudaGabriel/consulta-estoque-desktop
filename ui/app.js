@@ -138,13 +138,16 @@
     var LEITOR_PAUSA_MS = 150;      // pausa que separa uma sequência da seguinte
     var LEITOR_TRAVADA_MS = 300;    // pausa tolerada quando a sequência já é claramente do leitor
     var LEITOR_MINIMO = 6;          // tamanho que já identifica o leitor durante a leitura
-    var LEITOR_MINIMO_ENTER = 4;    // sequência rápida encerrada por Enter (ou Tab): códigos curtos
-    var leitura = { texto: "", inicio: 0, quando: 0 };
-    function zerarLeitura() { leitura.texto = ""; }
+    var LEITOR_MINIMO_ENTER = 2;    // sequência rápida encerrada por Enter (ou Tab): códigos curtos
+    var LEITOR_MINIMO_PARADA = 3;   // sequência sem Enter nem Tab, conferida quando o leitor para
+    var LEITOR_MEDIA_PARADA_MS = 35;
+    var LEITOR_PARADA_MS = 160;     // antes da busca automática (220 ms)
+    var leitura = { texto: "", inicio: 0, quando: 0, timer: null };
+    function zerarLeitura() { leitura.texto = ""; clearTimeout(leitura.timer); }
     // A média (e não cada intervalo) decide: uma pausa isolada do leitor não corta o começo do código.
-    function ehDoLeitor(minimo) {
+    function ehDoLeitor(minimo, mediaMaxima) {
         var n = leitura.texto.length;
-        return n >= minimo && (leitura.quando - leitura.inicio) / (n - 1) <= LEITOR_MEDIA_MS;
+        return n >= minimo && (leitura.quando - leitura.inicio) / (n - 1) <= (mediaMaxima || LEITOR_MEDIA_MS);
     }
     function usarSoALeitura() {
         if (q.value === leitura.texto) return;
@@ -158,7 +161,9 @@
         var seguida = !!leitura.texto && e.timeStamp - leitura.quando <= pausaMaxima;
         var encerra = k === "Enter" || (k === "Tab" && !e.shiftKey && !!(estado.cfg && estado.cfg.tabComoEnter));
         if (encerra) {
-            if (seguida && ehDoLeitor(LEITOR_MINIMO_ENTER)) usarSoALeitura();
+            // Aqui o intervalo até o Enter também entra na média: pesa nos códigos de 2 ou 3 caracteres.
+            var n = leitura.texto.length;
+            if (seguida && n >= LEITOR_MINIMO_ENTER && (e.timeStamp - leitura.inicio) / n <= LEITOR_MEDIA_MS) usarSoALeitura();
             zerarLeitura();
             return;
         }
@@ -168,6 +173,12 @@
         if (!seguida) leitura.inicio = e.timeStamp;
         leitura.texto = seguida ? leitura.texto + k : k;
         leitura.quando = e.timeStamp;
+        // Leitor que não envia Enter nem Tab: confere quando a sequência para.
+        clearTimeout(leitura.timer);
+        leitura.timer = setTimeout(function () {
+            if (document.activeElement !== q || !ehDoLeitor(LEITOR_MINIMO_PARADA, LEITOR_MEDIA_PARADA_MS)) return;
+            usarSoALeitura();
+        }, LEITOR_PARADA_MS);
     }
 
     var ehCampoDeTexto = function (el) {
