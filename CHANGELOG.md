@@ -48,7 +48,7 @@ Versão do Consulta Estoque (a que aparece no instalador e em *Configurações �
 **A leitura do código de barras apaga o que estava escrito na busca.**
 
 - Antes, um texto digitado e não apagado se juntava ao código lido, e o produto não era encontrado.
-- O leitor é reconhecido pela velocidade das teclas (até 0,06 segundo entre uma e outra): com 4 caracteres ou mais seguidos de Enter (ou TAB), ou com 6 ou mais durante a própria leitura, para leitores que não enviam Enter. A digitação de uma pessoa não é afetada.
+- O leitor é reconhecido pela velocidade das teclas (em média, até 0,05 segundo entre uma e outra): com 4 caracteres ou mais seguidos de Enter (ou TAB), ou com 6 ou mais durante a própria leitura, para leitores que não enviam Enter. Uma pausa isolada do leitor não corta o código, e a digitação de uma pessoa não é afetada.
 
 ### 1.10.2 — 2026-12-23
 

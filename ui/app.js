@@ -134,11 +134,18 @@
     // O leitor "digita" muito mais depressa que uma pessoa. Ao reconhecer a sequência rápida, o campo
     // fica só com o que o leitor enviou. O horário usado é o da tecla (timeStamp), que não muda se o
     // computador estiver ocupado ao processá-la.
-    var LEITOR_INTERVALO_MS = 60;   // máximo entre duas teclas de uma mesma leitura
-    var LEITOR_MINIMO = 6;          // sequência que já identifica o leitor durante a leitura
+    var LEITOR_MEDIA_MS = 50;       // média máxima entre as teclas para reconhecer o leitor
+    var LEITOR_PAUSA_MS = 150;      // pausa que separa uma sequência da seguinte
+    var LEITOR_TRAVADA_MS = 300;    // pausa tolerada quando a sequência já é claramente do leitor
+    var LEITOR_MINIMO = 6;          // tamanho que já identifica o leitor durante a leitura
     var LEITOR_MINIMO_ENTER = 4;    // sequência rápida encerrada por Enter (ou Tab): códigos curtos
-    var leitura = { texto: "", quando: 0 };
+    var leitura = { texto: "", inicio: 0, quando: 0 };
     function zerarLeitura() { leitura.texto = ""; }
+    // A média (e não cada intervalo) decide: uma pausa isolada do leitor não corta o começo do código.
+    function ehDoLeitor(minimo) {
+        var n = leitura.texto.length;
+        return n >= minimo && (leitura.quando - leitura.inicio) / (n - 1) <= LEITOR_MEDIA_MS;
+    }
     function usarSoALeitura() {
         if (q.value === leitura.texto) return;
         q.value = leitura.texto;
@@ -147,16 +154,18 @@
     function acompanharLeitor(e) {
         var k = e.key;
         if (k === "Shift" || k === "CapsLock" || k === "AltGraph" || k === "NumLock") return;   // o leitor usa nas letras
-        var seguida = leitura.texto && e.timeStamp - leitura.quando <= LEITOR_INTERVALO_MS;
+        var pausaMaxima = ehDoLeitor(LEITOR_MINIMO_ENTER) ? LEITOR_TRAVADA_MS : LEITOR_PAUSA_MS;
+        var seguida = !!leitura.texto && e.timeStamp - leitura.quando <= pausaMaxima;
         var encerra = k === "Enter" || (k === "Tab" && !e.shiftKey && !!(estado.cfg && estado.cfg.tabComoEnter));
         if (encerra) {
-            if (seguida && leitura.texto.length >= LEITOR_MINIMO_ENTER) usarSoALeitura();
+            if (seguida && ehDoLeitor(LEITOR_MINIMO_ENTER)) usarSoALeitura();
             zerarLeitura();
             return;
         }
         // AltGr chega como Ctrl+Alt: é caractere, não atalho.
         var atalho = (e.ctrlKey || e.metaKey || e.altKey) && !(e.getModifierState && e.getModifierState("AltGraph"));
         if (k.length !== 1 || atalho || e.repeat || e.isComposing) { zerarLeitura(); return; }
+        if (!seguida) leitura.inicio = e.timeStamp;
         leitura.texto = seguida ? leitura.texto + k : k;
         leitura.quando = e.timeStamp;
     }
@@ -1142,7 +1151,7 @@
     // ── Eventos ──────────────────────────────────────────────────────────────
     q.addEventListener("paste", zerarLeitura);
     q.addEventListener("input", function (e) {
-        if (e.inputType === "insertText" && leitura.texto.length >= LEITOR_MINIMO) usarSoALeitura();
+        if (e.inputType === "insertText" && ehDoLeitor(LEITOR_MINIMO)) usarSoALeitura();
         $("bLimpar").hidden = !q.value;
         // Voltou a digitar (ou o leitor começou outra leitura): o cartão ampliado fecha.
         if (!$("cartao").hidden) fecharCartao(false);
