@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="aplicativo: v1.10.2" src="https://img.shields.io/badge/aplicativo-v1.10.2-2563EB?style=flat">
+  <img alt="aplicativo: v1.11.0" src="https://img.shields.io/badge/aplicativo-v1.11.0-2563EB?style=flat">
   <img alt="plataforma: Windows 7 a 11" src="https://img.shields.io/badge/plataforma-Windows%207%20%7C%208%20%7C%2010%20%7C%2011-0078D4?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxyZWN0IHg9JzMnIHk9JzMnIHdpZHRoPSc4JyBoZWlnaHQ9JzgnLz48cmVjdCB4PScxMycgeT0nMycgd2lkdGg9JzgnIGhlaWdodD0nOCcvPjxyZWN0IHg9JzMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPHJlY3QgeD0nMTMnIHk9JzEzJyB3aWR0aD0nOCcgaGVpZ2h0PSc4Jy8%2BPC9zdmc%2B&logoColor=white">
   <img alt="arquitetura: 64 e 32 bits" src="https://img.shields.io/badge/arquitetura-64%20e%2032%20bits-0E7490?style=flat">
   <img alt="idioma: pt-BR" src="https://img.shields.io/badge/idioma-pt--BR-16A34A?style=flat">
@@ -128,7 +128,7 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 
 | Quero… | Como |
 |---|---|
-| Ver o preço de um produto | **Passe o leitor** no código de barras. O cartão de preço abre automaticamente. |
+| Ver o preço de um produto | **Passe o leitor** no código de barras. O que estiver escrito na busca é apagado e o cartão de preço abre automaticamente. |
 | Procurar pelo nome | Digite parte do nome (sem se preocupar com acentos ou maiúsculas): `arroz tipo`. |
 | Procurar com coringa | `*` representa "qualquer trecho": `arroz*5kg` encontra `ARROZ TIPO 1 5KG` e `ARROZ INTEGRAL 5KG` (as partes na ordem, no mesmo campo). |
 | Filtrar pelo preço | `arroz >50` = arroz de **R$ 50 ou mais**; `arroz <50` = de **R$ 50 ou menos** (o próprio valor entra). Vale `>=`, `<=`, centavos (`<49,90`) e os dois juntos (`arroz >20 <100`). |
@@ -174,7 +174,7 @@ Abra com o parâmetro `--demo` (ex.: um atalho para `"Consulta Estoque.exe" --de
 O leitor funciona como um teclado: "digita" o código e envia **Enter**. O aplicativo oferece suporte a esse funcionamento:
 
 - **O campo de busca está sempre pronto.** O aplicativo já abre com o foco nele. Se o foco sair (um clique num botão, numa linha da lista), ele volta automaticamente; se ficar num filtro ou em outro campo, volta **30 segundos depois da última ação** (e é conferido novamente a cada 30 s) — só na tela principal, nunca com as configurações ou uma janela de pergunta abertas. Uma leitura com o foco em outro lugar também cai na busca.
-- **Cada leitura substitui a anterior.** Depois do Enter o texto fica selecionado; o próximo código apaga o anterior, sem precisar limpar.
+- **Cada leitura substitui o que estava escrito.** Ao reconhecer o leitor, pela velocidade em que ele "digita", o aplicativo apaga automaticamente o texto que estava na busca (um código anterior ou algo digitado pela metade). A digitação de uma pessoa não é afetada. Códigos com menos de 4 caracteres, ou com menos de 6 em um leitor que não envia Enter nem TAB, só substituem o texto que já estiver selecionado.
 - **Abre o produto automaticamente** quando há 1 resultado ou exatamente 1 produto com aquele código de barras, código ou referência. Funciona com EAN cadastrado com pontos ou espaços.
 - **Produto fora dos filtros** (ex.: inativo com "Só ativos" ligado): a leitura mostra o produto mesmo assim, com um aviso.
 - **Não encontrado:** cartão vermelho "Produto não encontrado" com o código lido.
@@ -669,6 +669,7 @@ npm test
 | O aplicativo encontrou o banco errado | *Configurações → Banco de dados*: digite o servidor e o caminho do `SMALL.FDB` (o mesmo que o sistema de gestão usa) e marque **Não trocar o servidor automaticamente**, ou escolha **Seleção manual** em *Localização do banco de dados* |
 | "Usuário ou senha do Firebird recusados" | Ajuste usuário e senha em *Configurações → Banco de dados* |
 | Indicador amarelo "Dados salvos de…" | O servidor não respondeu; a consulta segue com o último estoque. Atualiza automaticamente quando o servidor voltar |
+| O leitor não apaga o texto que estava na busca | O leitor está enviando os caracteres devagar (intervalo maior que 0,06 segundo). Reduza o atraso entre caracteres na configuração do leitor, conforme o manual dele |
 | Leitor não abre o produto | Confira se o leitor envia **Enter** (ou TAB, com a opção ligada). Teste num Bloco de Notas: o código deve aparecer e pular de linha |
 | Cópia do banco: "gbak não encontrado" / "Firebird desta máquina não está rodando" | Volte ao modo **Instantâneo** (o padrão, sem Firebird aqui) em *Configurações → Consulta*, ou use *Banco de dados → Instalar o Firebird neste computador* |
 | "SMALL.FDB não encontrado em lugar nenhum" | Clique em **Ver outros arquivos .FDB** e escolha o banco certo (os que abrem com a tabela de produtos). Se a lista estiver vazia, confira se o servidor está ligado e na mesma rede |

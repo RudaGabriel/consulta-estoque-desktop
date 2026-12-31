@@ -7,10 +7,10 @@ Versões em uso hoje:
 
 | Arquivo | Versão |
 |---|---|
-| Aplicativo (`package.json`) | [1.10.2](#aplicativo) |
+| Aplicativo (`package.json`) | [1.11.0](#aplicativo) |
 | [`main.js`](#mainjs) | 1.7.0 |
 | [`preload.js`](#preloadjs) | 1.8.0 |
-| [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.10.0 (`app.js`); 1.8.0 (`index.html`); 1.7.0 (`estilo.css`) |
+| [`ui/index.html`, `ui/estilo.css`, `ui/app.js`](#ui) | 1.11.0 (`app.js`); 1.8.0 (`index.html`); 1.7.0 (`estilo.css`) |
 | [`src/motor.js`](#srcmotorjs) | 1.10.2 |
 | [`src/firebird.js`](#srcfirebirdjs) | 1.1.1 |
 | [`src/estoque-dados.js`](#srcestoque-dadosjs) | 1.3.1 |
@@ -42,6 +42,13 @@ Versões em uso hoje:
 ## Aplicativo
 
 Versão do Consulta Estoque (a que aparece no instalador e em *Configurações → Diagnóstico*).
+
+### 1.11.0 — 2026-12-31
+
+**A leitura do código de barras apaga o que estava escrito na busca.**
+
+- Antes, um texto digitado e não apagado se juntava ao código lido, e o produto não era encontrado.
+- O leitor é reconhecido pela velocidade das teclas (até 0,06 segundo entre uma e outra): com 4 caracteres ou mais seguidos de Enter (ou TAB), ou com 6 ou mais durante a própria leitura, para leitores que não enviam Enter. A digitação de uma pessoa não é afetada.
 
 ### 1.10.2 — 2026-12-23
 
@@ -354,6 +361,10 @@ Ponte segura entre a tela e o processo principal.
 ## `ui/index.html`, `ui/estilo.css`, `ui/app.js`
 
 A tela.
+
+### 1.11.0 (`app.js`) — 2026-12-31
+
+- A leitura do código de barras substitui automaticamente o texto da busca, inclusive quando feita com o foco fora do campo.
 
 ### 1.10.0 (`app.js`), 1.8.0 (`index.html`) e 1.7.0 (`estilo.css`) — 2026-12-17
 

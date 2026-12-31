@@ -1,6 +1,6 @@
 /**
  * app.js — Consulta Estoque (tela)
- * @version 1.10.0
+ * @version 1.11.0
  * @author Ruda Gabriel
  * @description Tela de consulta de preço e estoque, com suporte a leitores de
  *              código de barras USB/Bluetooth em modo teclado (que "digitam" o
@@ -10,8 +10,8 @@
  *              Compatível com o Chromium 108 (versão para Windows 7/8).
  * @changelog
  *   (Histórico completo das versões: CHANGELOG.md no repositório.)
- *   1.10.0 — Aba Diagnóstico: "Leituras recentes" (log de leitura compacto), "Copiar o
- *            diagnóstico" e "Enviar ao GitHub" (com confirmação e a senha do administrador).
+ *   1.11.0 — A leitura do código de barras apaga automaticamente o que estava escrito na busca
+ *            (reconhecida pela velocidade das teclas); a digitação normal não é afetada.
  */
 (function () {
     "use strict";
@@ -130,6 +130,37 @@
         if (document.activeElement !== q) { q.focus(); q.select(); }
         else if (selecionar) q.select();
     }
+    // ── Leitor de código de barras: a leitura substitui o que estava na busca ──
+    // O leitor "digita" muito mais depressa que uma pessoa. Ao reconhecer a sequência rápida, o campo
+    // fica só com o que o leitor enviou. O horário usado é o da tecla (timeStamp), que não muda se o
+    // computador estiver ocupado ao processá-la.
+    var LEITOR_INTERVALO_MS = 60;   // máximo entre duas teclas de uma mesma leitura
+    var LEITOR_MINIMO = 6;          // sequência que já identifica o leitor durante a leitura
+    var LEITOR_MINIMO_ENTER = 4;    // sequência rápida encerrada por Enter (ou Tab): códigos curtos
+    var leitura = { texto: "", quando: 0 };
+    function zerarLeitura() { leitura.texto = ""; }
+    function usarSoALeitura() {
+        if (q.value === leitura.texto) return;
+        q.value = leitura.texto;
+        $("bLimpar").hidden = !q.value;
+    }
+    function acompanharLeitor(e) {
+        var k = e.key;
+        if (k === "Shift" || k === "CapsLock" || k === "AltGraph" || k === "NumLock") return;   // o leitor usa nas letras
+        var seguida = leitura.texto && e.timeStamp - leitura.quando <= LEITOR_INTERVALO_MS;
+        var encerra = k === "Enter" || (k === "Tab" && !e.shiftKey && !!(estado.cfg && estado.cfg.tabComoEnter));
+        if (encerra) {
+            if (seguida && leitura.texto.length >= LEITOR_MINIMO_ENTER) usarSoALeitura();
+            zerarLeitura();
+            return;
+        }
+        // AltGr chega como Ctrl+Alt: é caractere, não atalho.
+        var atalho = (e.ctrlKey || e.metaKey || e.altKey) && !(e.getModifierState && e.getModifierState("AltGraph"));
+        if (k.length !== 1 || atalho || e.repeat || e.isComposing) { zerarLeitura(); return; }
+        leitura.texto = seguida ? leitura.texto + k : k;
+        leitura.quando = e.timeStamp;
+    }
+
     var ehCampoDeTexto = function (el) {
         return !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" || (el.tagName === "INPUT" && !/^(checkbox|radio|range|button)$/i.test(el.type)) || el.isContentEditable);
     };
@@ -1109,7 +1140,9 @@
     document.addEventListener("mousemove", function () { if (estado.cfg && estado.cfg.ocultarCursor) atividade(); }, true);
 
     // ── Eventos ──────────────────────────────────────────────────────────────
-    q.addEventListener("input", function () {
+    q.addEventListener("paste", zerarLeitura);
+    q.addEventListener("input", function (e) {
+        if (e.inputType === "insertText" && leitura.texto.length >= LEITOR_MINIMO) usarSoALeitura();
         $("bLimpar").hidden = !q.value;
         // Voltou a digitar (ou o leitor começou outra leitura): o cartão ampliado fecha.
         if (!$("cartao").hidden) fecharCartao(false);
@@ -1393,6 +1426,8 @@
             q.focus();
             q.select();
         }
+        // Depois do foco: a primeira tecla de uma leitura feita fora do campo também conta.
+        if (!estado.painel && document.activeElement === q) acompanharLeitor(e); else zerarLeitura();
     }, true);
 
     // ── Início ───────────────────────────────────────────────────────────────
